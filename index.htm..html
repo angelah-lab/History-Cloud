@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Time Travelers — The History of the Cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12100e; --bg2:#1c1712;
+    --accent:#C9932F; --accent2:#7a5a1e;
+    --ink:#f3ecdf; --ink-dim:#c9bfa8;
+    --card:#1f1a14;
+    --transition-speed: 900ms;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Source Serif 4', Georgia, serif;
+    background: radial-gradient(circle at 20% -10%, var(--bg2), var(--bg) 60%);
+    color:var(--ink);
+    min-height:100vh;
+    overflow-x:hidden;
+    transition: background var(--transition-speed) ease;
+  }
+  h1,h2,h3,.mono,.ui{ font-family:'Space Grotesk', sans-serif; }
+  button{ font-family:'Space Grotesk', sans-serif; cursor:pointer; }
+  ::selection{ background:var(--accent); color:#0a0a0a; }
+  a{ color:inherit; }
+
+  button:focus-visible, .clickable:focus-visible{
+    outline:2px solid var(--accent); outline-offset:3px;
+  }
+
+  @media print{
+    #langToggle, .nav-row, .back-link, .timeline, .topbar .brand .mark{ display:none !important; }
+    body{ background:#fff !important; color:#111 !important; }
+    .transmission, .person-card, .question-block, .story{ color:#111 !important; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+
+  #app{ max-width:1000px; margin:0 auto; padding:28px 20px 80px; position:relative; }
+
+  #langToggle{
+    position:fixed; top:18px; right:18px; z-index:1000;
+    display:flex; background:rgba(20,17,13,0.85); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,0.15); border-radius:100px; padding:3px;
+    font-family:'Space Grotesk',sans-serif; box-shadow:0 4px 16px rgba(0,0,0,0.3);
+  }
+  #langToggle button{
+    background:none; border:none; color:var(--ink-dim); font-size:12px; font-weight:700;
+    padding:7px 13px; border-radius:100px; letter-spacing:0.03em; transition:all .15s ease;
+  }
+  #langToggle button.active{ background:var(--accent); color:#12100e; }
+  @media(max-width:600px){ #langToggle{ top:auto; bottom:18px; right:18px; } }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:26px; gap:16px; flex-wrap:wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .mark{
+    width:34px; height:34px; border-radius:50%;
+    background:conic-gradient(from 220deg, var(--accent), var(--accent2), var(--accent));
+    box-shadow:0 0 18px var(--accent);
+    transition: background var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+  }
+  .brand .name{ font-weight:700; letter-spacing:0.02em; font-size:15px; text-transform:uppercase; }
+  .brand .sub{ font-size:11px; color:var(--ink-dim); letter-spacing:0.08em; text-transform:uppercase; }
+
+  /* Era jump grid (buttons to each era) */
+  .era-nav{ display:grid; grid-template-columns:repeat(9,1fr); gap:6px; margin:6px 0 28px; }
+  @media(max-width:820px){ .era-nav{ grid-template-columns:repeat(5,1fr); } }
+  @media(max-width:480px){ .era-nav{ grid-template-columns:repeat(3,1fr); } }
+  .era-nav-btn{
+    background:var(--card); border:1px solid rgba(255,255,255,0.08); color:var(--ink-dim);
+    border-radius:8px; padding:8px 4px; font-size:10.5px; font-weight:600; text-align:center;
+    line-height:1.3; transition:all .15s ease;
+  }
+  .era-nav-btn .num{ display:block; font-size:9px; opacity:0.7; margin-bottom:2px; letter-spacing:0.05em; }
+  .era-nav-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
+  .era-nav-btn.current{ background:var(--accent); color:#12100e; border-color:var(--accent); }
+  .era-nav-btn.current .num{ opacity:0.75; }
+  .era-nav-btn.visited:not(.current){ border-color:var(--accent); color:var(--ink); }
+  .era-nav-btn:disabled{ opacity:0.35; cursor:not-allowed; }
+
+  .portal-overlay{
+    position:fixed; inset:0; pointer-events:none; z-index:999;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0;
+  }
+  .portal-overlay.active{ animation: portalSweep 620ms ease; }
+  .portal-ring{
+    width:40px; height:40px; border-radius:50%;
+    border:3px solid var(--accent);
+    box-shadow:0 0 40px 10px var(--accent);
+  }
+  @keyframes portalSweep{
+    0%{ opacity:0; } 12%{ opacity:1; } 45%{ opacity:1; } 100%{ opacity:0; }
+  }
+  .portal-overlay.active .portal-ring{ animation: ringGrow 620ms ease; }
+  @keyframes ringGrow{
+    0%{ transform:scale(0.2); } 60%{ transform:scale(38); } 100%{ transform:scale(60); opacity:0; }
+  }
+
+  .screen{ animation: fadeUp 480ms ease both; }
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+
+  .hero{ text-align:center; padding:50px 10px 10px; }
+  .hero .eyebrow{ letter-spacing:0.18em; text-transform:uppercase; font-size:12px; color:var(--accent); margin-bottom:14px; }
+  .hero h1{ font-size:clamp(34px,6vw,58px); line-height:1.05; margin:0 0 18px; font-weight:700; }
+  .hero h1 em{ font-style:normal; color:var(--accent); }
+  .hero p{ font-size:17px; color:var(--ink-dim); max-width:560px; margin:0 auto 34px; line-height:1.6; }
+  .portal-hero{ width:150px; height:150px; margin:0 auto 30px; position:relative; }
+  .portal-hero svg{ width:100%; height:100%; animation:spin 26s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .cta{
+    background:var(--accent); color:#12100e; border:none; border-radius:100px;
+    padding:16px 34px; font-size:15px; font-weight:600; letter-spacing:0.02em;
+    box-shadow:0 8px 24px -6px var(--accent); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .cta:hover{ transform:translateY(-2px); box-shadow:0 12px 30px -6px var(--accent); }
+  .hint{ margin-top:18px; font-size:12.5px; color:var(--ink-dim); font-family:'Space Grotesk',sans-serif; }
+
+  .era-header{ margin-bottom:26px; }
+  .era-eyebrow{ font-size:12px; letter-spacing:0.16em; text-transform:uppercase; color:var(--accent); font-weight:600; display:flex; align-items:center; gap:10px; }
+  .era-title{ font-size:clamp(28px,4.6vw,42px); font-weight:700; margin:8px 0 4px; line-height:1.08; }
+  .era-years{ font-family:'Space Grotesk',sans-serif; color:var(--ink-dim); font-size:14px; margin-bottom:18px; }
+  .era-icon{ width:38px; height:38px; flex:none; }
+
+  .transmission{
+    background:var(--card); border:1px solid rgba(255,255,255,0.06); border-left:3px solid var(--accent);
+    border-radius:6px; padding:20px 22px; font-size:15.5px; line-height:1.7; color:var(--ink);
+    margin-bottom:22px; position:relative;
+  }
+  .transmission::before{
+    content:attr(data-label); position:absolute; top:-9px; left:16px; background:var(--bg);
+    padding:0 8px; font-family:'Space Grotesk',sans-serif; font-size:10px; letter-spacing:0.15em; color:var(--accent);
+  }
+
+  .era-question-block{
+    background:var(--card); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:20px;
+    margin-bottom:30px;
+  }
+  .era-question-block .q{ font-size:15px; font-weight:600; line-height:1.5; }
+  .paper-note{ font-size:11.5px; color:var(--ink-dim); font-family:'Space Grotesk',sans-serif; margin-top:10px; font-style:italic; }
+
+  .people-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:30px; }
+  @media(max-width:720px){ .people-grid{ grid-template-columns:1fr; } }
+
+  .person-card{
+    background:var(--card); border:1px solid rgba(255,255,255,0.07); border-radius:10px;
+    padding:22px 18px; text-align:left; color:var(--ink); position:relative; overflow:hidden;
+    transition:transform .18s ease, border-color .18s ease; display:flex; flex-direction:column; gap:12px;
+  }
+  .person-card:hover{ transform:translateY(-3px); border-color:var(--accent); }
+  .avatar{
+    width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:16px; color:#12100e;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+  .person-name{ font-size:16.5px; font-weight:600; margin:0; }
+  .person-role{ font-size:12.5px; color:var(--accent); font-family:'Space Grotesk',sans-serif; margin-top:-8px; }
+  .person-teaser{ font-size:13.5px; color:var(--ink-dim); line-height:1.5; flex:1; }
+  .meet-btn{
+    align-self:flex-start; background:transparent; border:1px solid var(--accent); color:var(--accent);
+    padding:8px 14px; border-radius:100px; font-size:12.5px; font-weight:600; letter-spacing:0.02em;
+    transition:all .15s ease;
+  }
+  .meet-btn:hover{ background:var(--accent); color:#12100e; }
+  .badge-done{
+    position:absolute; top:14px; right:14px; width:24px; height:24px; border-radius:50%;
+    background:var(--accent); color:#12100e; display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700;
+  }
+
+  .nav-row{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:12px; flex-wrap:wrap; }
+  .nav-btn{
+    background:transparent; border:1px solid rgba(255,255,255,0.18); color:var(--ink);
+    padding:12px 20px; border-radius:100px; font-size:13.5px; font-weight:600; display:flex; align-items:center; gap:8px;
+    transition:all .15s ease;
+  }
+  .nav-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
+  .nav-btn:disabled{ opacity:0.3; cursor:not-allowed; }
+  .nav-btn.primary{ background:var(--accent); color:#12100e; border-color:var(--accent); }
+  .nav-btn.primary:hover{ transform:translateY(-1px); }
+  .progress-note{ font-size:12px; color:var(--ink-dim); font-family:'Space Grotesk',sans-serif; text-align:center; flex:1; }
+
+  .back-link{
+    background:none; border:none; color:var(--ink-dim); font-size:13px; display:flex; align-items:center; gap:6px;
+    margin-bottom:20px; padding:4px 0;
+  }
+  .back-link:hover{ color:var(--accent); }
+  .detail-head{ display:flex; align-items:center; gap:16px; margin-bottom:20px; }
+  .detail-head .avatar{ width:64px; height:64px; font-size:20px; }
+  .detail-head h2{ font-size:26px; margin:0 0 2px; }
+  .detail-head .person-role{ margin-top:0; font-size:13px; }
+  .story{ font-size:16.5px; line-height:1.75; color:var(--ink); margin-bottom:34px; }
+  .story p{ margin:0 0 16px; }
+
+  .reflect-title{ font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:16px; font-weight:600; }
+  .question-block{
+    background:var(--card); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:20px; margin-bottom:16px;
+  }
+  .question-block .q{ font-size:15px; font-weight:600; line-height:1.5; }
+
+  .complete-btn{
+    background:var(--accent); color:#12100e; border:none; border-radius:100px; padding:14px 26px;
+    font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px; margin-top:6px;
+  }
+  .complete-btn:hover{ transform:translateY(-1px); }
+
+  .final-badge{ text-align:center; margin-bottom:8px; font-size:12px; letter-spacing:0.16em; color:var(--accent); text-transform:uppercase; }
+  .final-title{ text-align:center; font-size:clamp(28px,5vw,40px); margin:6px 0 22px; }
+  .final-copy{ text-align:center; color:var(--ink-dim); max-width:560px; margin:0 auto 30px; line-height:1.6; }
+
+  .complete-screen{ text-align:center; padding:40px 10px; }
+  .complete-screen h1{ font-size:clamp(30px,5vw,46px); margin-bottom:14px; }
+  .stops{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:26px 0 34px; }
+  .stop-chip{
+    font-family:'Space Grotesk',sans-serif; font-size:12px; padding:7px 13px; border-radius:100px;
+    border:1px solid var(--accent); color:var(--accent);
+  }
+
+  footer.credits{ text-align:center; margin-top:60px; color:#6b6355; font-size:11.5px; font-family:'Space Grotesk',sans-serif; letter-spacing:0.03em; }
+</style>
+</head>
+<body>
+<div id="langToggle">
+  <button id="btnEn" onclick="setLang('en')">EN</button>
+  <button id="btnEs" onclick="setLang('es')">ES</button>
+</div>
+<div id="app"></div>
+<div class="portal-overlay" id="portalOverlay"><div class="portal-ring"></div></div>
+
+<script>
+/* =========================================================
+   UI STRINGS
+   ========================================================= */
+const STR = {
+  en:{
+    brand:"Cloud Time Travelers",
+    heroEyebrow:"A time-travel field trip",
+    heroTitlePre:"Cloud Time ", heroTitleEm:"Travelers",
+    heroLead:"Climb into the machine and journey from a Victorian silk loom to the AI data centers of today. Meet the people who built the internet, one era at a time.",
+    ctaStart:"Step Into the Time Machine",
+    heroHint:"9 eras \u00b7 27 pioneers \u00b7 a final mission awaits",
+    paperNote:"Write your answer on your answer sheet.",
+    footerHome:"Cloud Time Travelers \u2014 an interactive history built for curious minds.",
+    eraOf:n=>`Era ${n} of 9`,
+    exploredCount:n=>`${n}/3 explored`,
+    exploreAllNote:"Explore all three before you travel onward",
+    allExploredNote:"All explored \u2014 ready for the next era",
+    transmission:"TRANSMISSION",
+    eraQuestionLabel:"Era Question",
+    backBtn:"\u2190 Back",
+    nextEraBtn:"Next Era \u2192",
+    toFinalBtn:"To the Final Mission \u2192",
+    meetThem:"Meet them \u2192",
+    backToEra:t=>`\u2190 Back to ${t}`,
+    reflectTitle:"Reflect & Respond",
+    doneBtn:t=>`Done \u2014 back to ${t} \u2713`,
+    finalBadge:"Final Mission",
+    finalTitle:"The Cloud Key Challenge",
+    finalCopy:"You've traveled from a Victorian silk loom to the age of artificial intelligence. Before you power down the time machine, complete one last mission on your answer sheet.",
+    finalQ1:"1. The Reflection \u2014 If you could go back in time and give one piece of advice to any of the inventors you met, who would it be and what would you say?",
+    finalQ2:"2. The Connection \u2014 How does the work of a Victorian weaver (Jacquard) or a 1940s codebreaker (Turing) affect the way you use your phone today?",
+    revisitBtn:"\u2190 Revisit an Era",
+    completeBtn:"Complete the Journey \u2192",
+    missionCompleteEyebrow:"Mission complete",
+    completeTitlePre:"You are officially a", completeTitleEm:"Cloud Time Traveler.",
+    completeCopy:"From punch cards to prompts, you've traced two centuries of ideas that built the cloud your apps run on right now.",
+    restartBtn:"Restart the Journey",
+    missionLabel:"Mission",
+    finalFooter:"Cloud Time Travelers \u2014 Final Mission",
+    eraNavAria:"Jump to era"
+  },
+  es:{
+    brand:"Viajeros del Tiempo en la Nube",
+    heroEyebrow:"Una excursi\u00f3n a trav\u00e9s del tiempo",
+    heroTitlePre:"Viajeros del Tiempo en la ", heroTitleEm:"Nube",
+    heroLead:"Sube a la m\u00e1quina y viaja desde un telar de seda victoriano hasta los centros de datos de IA de hoy. Conoce a las personas que construyeron internet, una era a la vez.",
+    ctaStart:"Entra en la M\u00e1quina del Tiempo",
+    heroHint:"9 eras \u00b7 27 pioneros \u00b7 una misi\u00f3n final te espera",
+    paperNote:"Escribe tu respuesta en tu hoja de respuestas.",
+    footerHome:"Viajeros del Tiempo en la Nube \u2014 una historia interactiva para mentes curiosas.",
+    eraOf:n=>`Era ${n} de 9`,
+    exploredCount:n=>`${n}/3 explorados`,
+    exploreAllNote:"Explora los tres antes de continuar el viaje",
+    allExploredNote:"Todo explorado \u2014 listos para la siguiente era",
+    transmission:"TRANSMISI\u00d3N",
+    eraQuestionLabel:"Pregunta de la Era",
+    backBtn:"\u2190 Atr\u00e1s",
+    nextEraBtn:"Siguiente Era \u2192",
+    toFinalBtn:"A la Misi\u00f3n Final \u2192",
+    meetThem:"Ver su historia \u2192",
+    backToEra:t=>`\u2190 Volver a ${t}`,
+    reflectTitle:"Reflexiona y Responde",
+    doneBtn:t=>`Listo \u2014 volver a ${t} \u2713`,
+    finalBadge:"Misi\u00f3n Final",
+    finalTitle:"El Desaf\u00edo de la Llave de la Nube",
+    finalCopy:"Has viajado desde un telar de seda victoriano hasta la era de la inteligencia artificial. Antes de apagar la m\u00e1quina del tiempo, completa una \u00faltima misi\u00f3n en tu hoja de respuestas.",
+    finalQ1:"1. La Reflexi\u00f3n \u2014 Si pudieras viajar en el tiempo y darle un consejo a alguno de los inventores que conociste, \u00bfa qui\u00e9n elegir\u00edas y qu\u00e9 le dir\u00edas?",
+    finalQ2:"2. La Conexi\u00f3n \u2014 \u00bfC\u00f3mo afecta el trabajo de un tejedor victoriano (Jacquard) o de un descifrador de c\u00f3digos de los a\u00f1os 40 (Turing) la forma en que usas tu tel\u00e9fono hoy?",
+    revisitBtn:"\u2190 Revisitar una Era",
+    completeBtn:"Completar el Viaje \u2192",
+    missionCompleteEyebrow:"Misi\u00f3n completa",
+    completeTitlePre:"Ahora eres oficialmente un", completeTitleEm:"Viajero del Tiempo en la Nube.",
+    completeCopy:"De las tarjetas perforadas a los mensajes con IA, has recorrido dos siglos de ideas que construyeron la nube donde funcionan tus aplicaciones ahora mismo.",
+    restartBtn:"Reiniciar el Viaje",
+    missionLabel:"Misi\u00f3n",
+    finalFooter:"Viajeros del Tiempo en la Nube \u2014 Misi\u00f3n Final",
+    eraNavAria:"Ir a la era"
+  }
+};
+function S(key, ...args){
+  const v = STR[state.lang][key];
+  return typeof v === "function" ? v(...args) : v;
+}
+function X(obj, key){
+  if(state.lang === "es"){
+    const esVal = obj[key+"_es"];
+    return esVal !== undefined ? esVal : obj[key];
+  }
+  return obj[key];
+}
+
+/* =========================================================
+   CONTENT DATA (inserted below)
+   ========================================================= */
+const ERAS = [
+  {
+    id:"e1", num:1, label:"Era 1", title:"The Victorian Visionaries", title_es:"Los Visionarios Victorianos",
+    years:"1800s", years_es:"1800s",
+    bg:"#1B140D", bg2:"#241a10", accent:"#C9932F", accent2:"#7a5a1e",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="3"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4.2 4.2M32.8 32.8L37 37M37 11l-4.2 4.2M15.2 32.8L11 37"/></svg>`,
+    intro:`Welcome to London in the 1800s. The air is thick with coal smoke, and the world is powered by steam. People think of "computers" as humans who sit in offices doing long math problems by hand. But a few visionaries see a different future. They imagine a world where brass gears and steam engines can do the thinking for us. This era is the "DNA" of coding. Without the logic developed here, the modern cloud would not exist. We see the first attempt to separate "hardware" (the machine) from "software" (the instructions). It starts with a loom that weaves silk and ends with a woman who sees poetry in mathematical code.`,
+    intro_es:`Bienvenidos al Londres de los a\u00f1os 1800. El aire est\u00e1 cargado de humo de carb\u00f3n y el mundo funciona con vapor. La gente piensa en las "computadoras" como humanos que se sientan en oficinas haciendo largos problemas de matem\u00e1ticas a mano. Pero unos pocos visionarios ven un futuro diferente. Imaginan un mundo donde los engranajes de lat\u00f3n y las m\u00e1quinas de vapor puedan pensar por nosotros. Esta era es el "ADN" de la programaci\u00f3n. Sin la l\u00f3gica desarrollada aqu\u00ed, la nube moderna no existir\u00eda. Vemos el primer intento de separar el "hardware" (la m\u00e1quina) del "software" (las instrucciones). Comienza con un telar que teje seda y termina con una mujer que ve poes\u00eda en el c\u00f3digo matem\u00e1tico.`,
+    eraQuestion:"Based on the era introduction, why was separating \u201chardware\u201d from \u201csoftware\u201d such an important first step toward the modern cloud?",
+    eraQuestion_es:"Seg\u00fan la introducci\u00f3n de la era, \u00bfpor qu\u00e9 fue tan importante separar el \u201chardware\u201d del \u201csoftware\u201d como primer paso hacia la nube moderna?",
+    people:[
+      { name:"Ada Lovelace", role:"The First Prophet", role_es:"La Primera Profeta", initials:"AL",
+        teaser:"Wrote the first algorithm for a machine that was never built.",
+        teaser_es:"Escribi\u00f3 el primer algoritmo para una m\u00e1quina que nunca se construy\u00f3.",
+        story:[
+          `Ada Lovelace was the daughter of the poet Lord Byron, but her mother insisted she study mathematics to avoid her father's "madness." In 1843, she translated an article about Charles Babbage's Analytical Engine. In her "Notes," which were longer than the article itself, she wrote the first complex algorithm intended to be carried out by a machine.`,
+          `Most importantly, Ada had a "poetical science" view. While Babbage saw a calculator, Ada saw a machine that could manipulate symbols. She predicted that computers could one day compose music or produce graphics. She is the first person to realize that a machine's power comes from its programming, not just its parts. She understood that if you could represent music or symbols as numbers, the machine could "think" about anything.`
+        ],
+        story_es:[
+          `Ada Lovelace era hija del poeta Lord Byron, pero su madre insisti\u00f3 en que estudiara matem\u00e1ticas para evitar la "locura" de su padre. En 1843, tradujo un art\u00edculo sobre el Motor Anal\u00edtico de Charles Babbage. En sus "Notas", que eran m\u00e1s largas que el art\u00edculo mismo, escribi\u00f3 el primer algoritmo complejo destinado a ser ejecutado por una m\u00e1quina.`,
+          `Lo m\u00e1s importante es que Ada ten\u00eda una visi\u00f3n de "ciencia po\u00e9tica". Mientras Babbage ve\u00eda una calculadora, Ada ve\u00eda una m\u00e1quina que pod\u00eda manipular s\u00edmbolos. Predijo que las computadoras alg\u00fan d\u00eda podr\u00edan componer m\u00fasica o producir gr\u00e1ficos. Es la primera persona en darse cuenta de que el poder de una m\u00e1quina proviene de su programaci\u00f3n, no solo de sus partes. Entendi\u00f3 que si pod\u00edas representar m\u00fasica o s\u00edmbolos como n\u00fameros, la m\u00e1quina podr\u00eda "pensar" sobre cualquier cosa.`
+        ],
+        questions:[
+          { q:"Why is Ada called the \u201cfirst programmer\u201d if the machine was never built?" },
+          { q:"What did Ada imagine computers could do besides math?" }
+        ],
+        questions_es:[
+          { q:"\u00bfPor qu\u00e9 se llama a Ada la \u201cprimera programadora\u201d si la m\u00e1quina nunca se construy\u00f3?" },
+          { q:"\u00bfQu\u00e9 imaginaba Ada que las computadoras podr\u00edan hacer adem\u00e1s de matem\u00e1ticas?" }
+        ]
+      },
+      { name:"Charles Babbage", role:"The Father of Hardware", role_es:"El Padre del Hardware", initials:"CB",
+        teaser:"Designed a machine with a \u201cStore\u201d and a \u201cMill\u201d \u2014 memory and processor.",
+        teaser_es:"Dise\u00f1\u00f3 una m\u00e1quina con un \u201cAlmac\u00e9n\u201d y un \u201cMolino\u201d: memoria y procesador.",
+        story:[
+          `Charles Babbage was frustrated by human error in math tables used for navigation at sea. He spent his life and a fortune from the British government trying to build the "Difference Engine" and later the "Analytical Engine." The Analytical Engine was revolutionary because it had a "Store" (memory) and a "Mill" (processor).`,
+          `It was designed to be programmed using punch cards, a technique borrowed from the weaving industry. Although he never finished a full-scale working version because the parts required precision that didn't exist yet, his designs proved that a general-purpose computer was physically possible. He is the reason we separate the "brain" of the computer from its "memory."`
+        ],
+        story_es:[
+          `Charles Babbage estaba frustrado por el error humano en las tablas matem\u00e1ticas utilizadas para la navegaci\u00f3n en el mar. Pas\u00f3 su vida y una fortuna del gobierno brit\u00e1nico tratando de construir el "Motor Diferencial" y m\u00e1s tarde el "Motor Anal\u00edtico". El Motor Anal\u00edtico era revolucionario porque ten\u00eda un "Almac\u00e9n" (memoria) y un "Molino" (procesador).`,
+          `Estaba dise\u00f1ado para ser programado usando tarjetas perforadas, una t\u00e9cnica tomada de la industria del tejido. Aunque nunca termin\u00f3 una versi\u00f3n de trabajo a gran escala porque las partes requer\u00edan una precisi\u00f3n que a\u00fan no exist\u00eda, sus dise\u00f1os demostraron que una computadora de prop\u00f3sito general era f\u00edsicamente posible. \u00c9l es la raz\u00f3n por la que separamos el "cerebro" de la computadora de su "memoria".`
+        ],
+        questions:[
+          { q:"What were the two main parts of Babbage's engine, and what do we call them today?" },
+          { q:"Why was Babbage unable to finish his machine during his lifetime?" }
+        ],
+        questions_es:[
+          { q:"\u00bfCu\u00e1les eran las dos partes principales del motor de Babbage, y c\u00f3mo las llamamos hoy?" },
+          { q:"\u00bfPor qu\u00e9 Babbage no pudo terminar su m\u00e1quina durante su vida?" }
+        ]
+      },
+      { name:"Joseph Marie Jacquard", role:"The Binary Weaver", role_es:"El Tejedor Binario", initials:"JJ",
+        teaser:"Turned a silk loom into the world's first \u201cprogram.\u201d",
+        teaser_es:"Convirti\u00f3 un telar de seda en el primer \u201cprograma\u201d del mundo.",
+        story:[
+          `In 1804, Joseph Marie Jacquard changed the world not with a computer, but with a loom. He invented a way to automate the weaving of complex silk patterns using stiff cards with holes punched in them. A hole let a hook pass through and lift a thread; no hole stopped the hook \u2014 the first practical use of binary logic (on/off, yes/no, 1/0).`,
+          `By stringing these cards together, he created a "program" for the loom. If you wanted a different pattern, you didn't rebuild the loom \u2014 you just changed the cards. This idea, that a machine can be controlled by external data, is the foundation of all software.`
+        ],
+        story_es:[
+          `En 1804, Joseph Marie Jacquard cambi\u00f3 el mundo no con una computadora, sino con un telar. Invent\u00f3 una forma de automatizar el tejido de patrones complejos de seda usando tarjetas r\u00edgidas con agujeros perforados. Un agujero dejaba pasar un gancho que levantaba un hilo; si no hab\u00eda agujero, el gancho se deten\u00eda: el primer uso pr\u00e1ctico de la l\u00f3gica binaria (encendido/apagado, s\u00ed/no, 1/0).`,
+          `Al encadenar estas tarjetas, cre\u00f3 un "programa" para el telar. Si quer\u00edas un patr\u00f3n distinto, no reconstru\u00edas el telar: simplemente cambiabas las tarjetas. Esta idea, que una m\u00e1quina puede controlarse con datos externos, es la base de todo el software.`
+        ],
+        questions:[
+          { q:"How did a hole in a card act like a \u201c1\u201d or a \u201c0\u201d in modern coding?" },
+          { q:"Why was the Jacquard loom considered the first \u201cprogrammable\u201d machine?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo actuaba un agujero en una tarjeta como un \u201c1\u201d o un \u201c0\u201d en la programaci\u00f3n moderna?" },
+          { q:"\u00bfPor qu\u00e9 se considera al telar de Jacquard la primera m\u00e1quina \u201cprogramable\u201d?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e2", num:2, label:"Era 2", title:"The Codebreakers & Giants", title_es:"Los Descifradores y Gigantes",
+    years:"1930s\u20131940s", years_es:"1930s\u20131940s",
+    bg:"#10151C", bg2:"#161d26", accent:"#6E93B8", accent2:"#37485c",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="16" y="6" width="16" height="30" rx="8"/><path d="M20 36v4h8v-4M14 42h20"/><circle cx="24" cy="16" r="2" fill="currentColor" stroke="none"/></svg>`,
+    intro:`The world is at war. Information is now a weapon. In secret bases like Bletchley Park in England, mathematicians are racing to break Nazi codes. This era moves us from mechanical gears to electronic pulses. Computers are no longer made of brass; they are made of thousands of glowing glass vacuum tubes. Vacuum tubes were so important as they allowed electronic switching vs. mechanical. These machines are massive \u2014 filling entire rooms and consuming enough electricity to power a small town. This is the birth of the "Mainframe." For the first time, we see electronic speed. A calculation that took a human a year can now be done in seconds. But there is a catch: to "program" these machines, you have to physically move hundreds of cables and switches. There are no screens or keyboards yet \u2014 just raw power and miles of wire.`,
+    intro_es:`El mundo est\u00e1 en guerra. La informaci\u00f3n es ahora un arma. En bases secretas como Bletchley Park en Inglaterra, los matem\u00e1ticos corren para descifrar c\u00f3digos nazis. Esta era nos traslada de los engranajes mec\u00e1nicos a los pulsos electr\u00f3nicos. Las computadoras ya no son de lat\u00f3n; son de miles de tubos de vac\u00edo de vidrio brillante. Los tubos de vac\u00edo eran tan importantes porque permit\u00edan la conmutaci\u00f3n electr\u00f3nica en lugar de la mec\u00e1nica. Estas m\u00e1quinas son masivas: llenan habitaciones enteras y consumen suficiente electricidad para alimentar a un pueblo peque\u00f1o. Este es el nacimiento del "Mainframe" (computadora central). Por primera vez, vemos velocidad electr\u00f3nica. Un c\u00e1lculo que le tomaba a un humano un a\u00f1o ahora puede hacerse en segundos. Pero hay una trampa: para "programar" estas m\u00e1quinas, tienes que mover f\u00edsicamente cientos de cables e interruptores. A\u00fan no hay pantallas ni teclados, solo poder bruto y kil\u00f3metros de cable.`,
+    eraQuestion:"The era introduction says these machines had \u201cno screens or keyboards yet \u2014 just raw power and miles of wire.\u201d What do you think made programming by physically moving cables and switches so difficult compared to typing code today?",
+    eraQuestion_es:"La introducci\u00f3n de la era dice que estas m\u00e1quinas a\u00fan no ten\u00edan \u201cpantallas ni teclados, solo poder bruto y kil\u00f3metros de cable\u201d. \u00bfQu\u00e9 crees que hac\u00eda tan dif\u00edcil programar moviendo f\u00edsicamente cables e interruptores, comparado con escribir c\u00f3digo hoy?",
+    people:[
+      { name:"Alan Turing", role:"The Logic Master", role_es:"El Maestro de la L\u00f3gica", initials:"AT",
+        teaser:"Proved one machine could be \u201cuniversal\u201d and run any task.",
+        teaser_es:"Demostr\u00f3 que una sola m\u00e1quina pod\u00eda ser \u201cuniversal\u201d y ejecutar cualquier tarea.",
+        story:[
+          `Alan Turing is often called the father of modern computer science. During WWII, he led the team that built the "Bombe," a machine designed to crack the German Enigma code. But his greatest contribution was the "Turing Machine" \u2014 a theoretical model of a computer that could solve any problem if it was given the right instructions (algorithms).`,
+          `He proved that a single machine could be "universal." Before Turing, people thought you needed a different machine for every different task. Turing showed that the hardware could stay the same while the software changed. This is the foundation of the cloud: one server can host a website, run a game, or process a bank transaction just by changing the code.`
+        ],
+        story_es:[
+          `Alan Turing es a menudo llamado el padre de la ciencia de la computaci\u00f3n moderna. Durante la Segunda Guerra Mundial, lider\u00f3 el equipo que construy\u00f3 la "Bombe", una m\u00e1quina dise\u00f1ada para descifrar el c\u00f3digo Enigma alem\u00e1n. Pero su mayor contribuci\u00f3n fue la "M\u00e1quina de Turing": un modelo te\u00f3rico de computadora que pod\u00eda resolver cualquier problema si se le daban las instrucciones correctas (algoritmos).`,
+          `Demostr\u00f3 que una sola m\u00e1quina pod\u00eda ser "universal". Antes de Turing, la gente pensaba que se necesitaba una m\u00e1quina diferente para cada tarea diferente. Turing demostr\u00f3 que el hardware pod\u00eda permanecer igual mientras el software cambiaba. Esta es la base de la nube: un servidor puede alojar un sitio web, ejecutar un juego o procesar una transacci\u00f3n bancaria simplemente cambiando el c\u00f3digo.`
+        ],
+        questions:[
+          { q:"How did Turing's \u201cUniversal Machine\u201d change the idea that a machine could only do one task?" },
+          { q:"Why was codebreaking so important for the development of faster computers?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo cambi\u00f3 la \u201cM\u00e1quina Universal\u201d de Turing la idea de que una m\u00e1quina solo pod\u00eda hacer una tarea?" },
+          { q:"\u00bfPor qu\u00e9 fue tan importante el descifrado de c\u00f3digos para el desarrollo de computadoras m\u00e1s r\u00e1pidas?" }
+        ]
+      },
+      { name:"The ENIAC Women", role:"The Human Interfaces", role_es:"Las Interfaces Humanas", initials:"E6",
+        teaser:"Six women physically wired the world's first electronic computer.",
+        teaser_es:"Seis mujeres cablearon f\u00edsicamente la primera computadora electr\u00f3nica del mundo.",
+        story:[
+          `The ENIAC (Electronic Numerical Integrator and Computer) was the first all-electronic, general-purpose computer. While men built the hardware, six women \u2014 Kay McNulty, Betty Jennings, Marlyn Wescoff, Ruth Lichterman, Elizabeth Bilas, and Jean Jennings \u2014 were hired to "program" it. There were no programming languages yet.`,
+          `They had to study the machine's blueprints and then physically wire the logic into the panels using 6,000 switches and hundreds of cables. They were the first to deal with "bugs" and logic errors in a high-speed electronic environment. Their work proved that software was a distinct, professional skill that required deep logical thinking, not just clerical work.`
+        ],
+        story_es:[
+          `El ENIAC (Integrador y Computador Num\u00e9rico Electr\u00f3nico) fue la primera computadora de prop\u00f3sito general totalmente electr\u00f3nica. Mientras los hombres constru\u00edan el hardware, seis mujeres \u2014 Kay McNulty, Betty Jennings, Marlyn Wescoff, Ruth Lichterman, Elizabeth Bilas y Jean Jennings \u2014 fueron contratadas para "programarlo". A\u00fan no exist\u00edan lenguajes de programaci\u00f3n.`,
+          `Ten\u00edan que estudiar los planos de la m\u00e1quina y luego cablear f\u00edsicamente la l\u00f3gica en los paneles usando 6,000 interruptores y cientos de cables. Fueron las primeras en lidiar con "bugs" y errores l\u00f3gicos en un entorno electr\u00f3nico de alta velocidad. Su trabajo demostr\u00f3 que el software era una habilidad profesional distinta que requer\u00eda pensamiento l\u00f3gico profundo, no solo trabajo clerical.`
+        ],
+        questions:[
+          { q:"How did the ENIAC women program the machine without a keyboard or screen?" },
+          { q:"Why was their work often overlooked in history books for many years?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo programaban las mujeres del ENIAC la m\u00e1quina sin teclado ni pantalla?" },
+          { q:"\u00bfPor qu\u00e9 se pas\u00f3 por alto su trabajo en los libros de historia durante tantos a\u00f1os?" }
+        ]
+      },
+      { name:"Konrad Zuse", role:"The Living Room Inventor", role_es:"El Inventor de la Sala de Estar", initials:"KZ",
+        teaser:"Built the world's first working programmable computer in his parents' living room.",
+        teaser_es:"Construy\u00f3 la primera computadora programable funcional del mundo en la sala de sus padres.",
+        story:[
+          `While the US and UK were building massive government-funded machines, Konrad Zuse was working in his parents' living room in Berlin. In 1941, he completed the Z3, the world's first functional, fully automatic, programmable digital computer, using binary. While the Z3 was the first functional programmable computer, the Atanasoff-Berry Computer (ABC) preceded it as the first electronic digital computer.`,
+          `Because materials were scarce during the war, he used recycled metal and telephone relays. Most importantly, Zuse decided to use Binary (0 and 1) instead of the decimal system (0-9) that Babbage had used. He realized that binary was much easier for machines to process using simple switches. He also created "Plankalk\u00fcl," the first high-level programming language, though it wasn't published until years later.`
+        ],
+        story_es:[
+          `Mientras Estados Unidos y el Reino Unido constru\u00edan m\u00e1quinas masivas financiadas por el gobierno, Konrad Zuse trabajaba en la sala de estar de sus padres en Berl\u00edn. En 1941, complet\u00f3 la Z3, la primera computadora digital programable funcional y totalmente autom\u00e1tica del mundo, usando binario. Aunque la Z3 fue la primera computadora programable funcional, la Computadora Atanasoff-Berry (ABC) la precedi\u00f3 como la primera computadora digital electr\u00f3nica.`,
+          `Debido a que los materiales eran escasos durante la guerra, us\u00f3 metal reciclado y rel\u00e9s de tel\u00e9fono. Lo m\u00e1s importante es que Zuse decidi\u00f3 usar Binario (0 y 1) en lugar del sistema decimal (0-9) que Babbage hab\u00eda usado. Se dio cuenta de que el binario era mucho m\u00e1s f\u00e1cil para que las m\u00e1quinas lo procesaran usando interruptores simples. Tambi\u00e9n cre\u00f3 "Plankalk\u00fcl", el primer lenguaje de programaci\u00f3n de alto nivel, aunque no se public\u00f3 hasta a\u00f1os m\u00e1s tarde.`
+        ],
+        questions:[
+          { q:"Why did Zuse choose to use binary (0 and 1) instead of the decimal system?" },
+          { q:"What makes the Z3 different from the mechanical engines of the 1800s?" }
+        ],
+        questions_es:[
+          { q:"\u00bfPor qu\u00e9 eligi\u00f3 Zuse usar el sistema binario (0 y 1) en lugar del sistema decimal?" },
+          { q:"\u00bfQu\u00e9 diferencia a la Z3 de los motores mec\u00e1nicos de los a\u00f1os 1800?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e3", num:3, label:"Era 3", title:"The Birth of the Network", title_es:"El Nacimiento de la Red",
+    years:"1960s", years_es:"1960s",
+    bg:"#0D1B2A", bg2:"#122334", accent:"#2FA6A0", accent2:"#1d6a66",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="14" r="5"/><circle cx="36" cy="14" r="5"/><circle cx="24" cy="38" r="5"/><path d="M15.5 17.5L21 34M32.5 17.5L27 34M17 14h14"/></svg>`,
+    intro:`In the 1960s, computers are still huge and expensive. Only big universities and the military own them. If you want to use a computer, you have to wait in line, sometimes for days, just to run one program. But a new idea emerges: Time-Sharing. Instead of one person using the whole computer, what if the computer could switch between 50 people so fast they all thought they were the only ones using it? This is the "Big Bang" of the Cloud. At the same time, the US government starts ARPANET, a project to link these giant computers together so they can talk to each other. We are moving from isolated "brains" to a connected "nervous system." This era is about communication and making computers speak a language that humans can actually understand.`,
+    intro_es:`En la d\u00e9cada de 1960, las computadoras todav\u00eda son enormes y costosas. Solo las grandes universidades y el militar las poseen. Si quieres usar una computadora, tienes que hacer fila, a veces durante d\u00edas, solo para ejecutar un programa. Pero surge una nueva idea: el Tiempo Compartido. En lugar de una persona usando toda la computadora, \u00bfy si la computadora pudiera cambiar entre 50 personas tan r\u00e1pido que todos pensaran que son los \u00fanicos que la est\u00e1n usando? Este es el "Big Bang" de la Nube. Al mismo tiempo, el gobierno de Estados Unidos inicia ARPANET, un proyecto para conectar estas computadoras gigantes para que puedan hablarse entre s\u00ed. Estamos pasando de "cerebros" aislados a un "sistema nervioso" conectado. Esta era trata sobre la comunicaci\u00f3n y hacer que las computadoras hablen un idioma que los humanos puedan entender realmente.`,
+    eraQuestion:"The era introduction compares old computers to isolated \u201cbrains\u201d becoming a connected \u201cnervous system.\u201d Why was Time-Sharing an important step toward that connected system?",
+    eraQuestion_es:"La introducci\u00f3n de la era compara las computadoras antiguas con \u201ccerebros\u201d aislados que se convierten en un \u201csistema nervioso\u201d conectado. \u00bfPor qu\u00e9 fue el Tiempo Compartido un paso importante hacia ese sistema conectado?",
+    people:[
+      { name:"Grace Hopper", role:"The Language Maker", role_es:"La Creadora del Lenguaje", initials:"GH",
+        teaser:"Built the first compiler so computers could understand English-like commands.",
+        teaser_es:"Cre\u00f3 el primer compilador para que las computadoras entendieran comandos parecidos al ingl\u00e9s.",
+        story:[
+          `Rear Admiral Grace Hopper believed that computers should be accessible to everyone, not just mathematicians. She famously said, "It's easier to ask forgiveness than it is to get permission." She, with her team, invented the first compiler, a program that translates English-like commands (like "ADD" or "IF") into machine code (0s and 1s). Before her, you had to write in "machine language," which was incredibly difficult.`,
+          `Her work led to the creation of COBOL, the language that still runs most of the world's banking systems today. In 1947, Hopper and her team also popularized the term "debugging" after finding a literal moth stuck in a computer relay. Although she wasn't the one who initially plucked the moth from the relay, Hopper and her team shared the story in their lectures, popularizing the terms "bug" and "debugging" industry-wide. She proved that for computers to grow, they had to speak a human language.`
+        ],
+        story_es:[
+          `El Contralmirante Grace Hopper cre\u00eda que las computadoras deb\u00edan ser accesibles para todos, no solo para los matem\u00e1ticos. Famosamente dijo: "Es m\u00e1s f\u00e1cil pedir perd\u00f3n que pedir permiso". Ella, con su equipo, invent\u00f3 el primer compilador, un programa que traduce comandos similares al ingl\u00e9s (como "SUMAR" o "SI") a c\u00f3digo de m\u00e1quina (ceros y unos). Antes de ella, ten\u00edas que escribir en "lenguaje m\u00e1quina", lo cual era incre\u00edblemente dif\u00edcil.`,
+          `Su trabajo llev\u00f3 a la creaci\u00f3n de COBOL, el lenguaje que todav\u00eda ejecuta la mayor\u00eda de los sistemas bancarios del mundo hoy. En 1947, Hopper y su equipo tambi\u00e9n popularizaron el t\u00e9rmino "depuraci\u00f3n" despu\u00e9s de encontrar una polilla literal atascada en un rel\u00e9 de computadora. Aunque ella no fue quien inicialmente sac\u00f3 la polilla del rel\u00e9, Hopper y su equipo compartieron la historia en sus conferencias, popularizando los t\u00e9rminos "bug" y "depuraci\u00f3n" en toda la industria. Demostr\u00f3 que para que las computadoras crecieran, ten\u00edan que hablar un lenguaje humano.`
+        ],
+        questions:[
+          { q:"What is a \u201ccompiler\u201d and why did it make coding easier for humans?" },
+          { q:"How does Grace Hopper's work relate to the apps we use today?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 es un \u201ccompilador\u201d y por qu\u00e9 facilit\u00f3 la programaci\u00f3n para los humanos?" },
+          { q:"\u00bfC\u00f3mo se relaciona el trabajo de Grace Hopper con las aplicaciones que usamos hoy?" }
+        ]
+      },
+      { name:"ARPANET", role:"The First Cloud", role_es:"La Primera Nube", initials:"AR",
+        teaser:"Sent the first message between two computers \u2014 and crashed after two letters.",
+        teaser_es:"Envi\u00f3 el primer mensaje entre dos computadoras \u2014 y colaps\u00f3 tras dos letras.",
+        story:[
+          `In 1969, the first message was sent between two computers at UCLA and Stanford. The system crashed after the first two letters ("LO"), but the "Internet" was born. ARPANET used a technique called "packet switching," where data is broken into small pieces, sent through different paths, and reassembled at the end. This was invented by Paul Baran and Donald Davies.`,
+          `This meant that if one part of the network was destroyed, the data could still get through. This decentralized design is exactly how the modern cloud stores your photos across multiple data centers. It was the first time computers shared their resources over a long distance.`
+        ],
+        story_es:[
+          `En 1969, se envi\u00f3 el primer mensaje entre dos computadoras en UCLA y Stanford. El sistema colaps\u00f3 despu\u00e9s de las primeras dos letras ("LO"), pero naci\u00f3 el "Internet". ARPANET us\u00f3 una t\u00e9cnica llamada "conmutaci\u00f3n de paquetes", donde los datos se dividen en piezas peque\u00f1as, se env\u00edan a trav\u00e9s de diferentes rutas y se reensamblan al final. Esto fue inventado por Paul Baran y Donald Davies.`,
+          `Esto significaba que si una parte de la red era destruida, los datos a\u00fan pod\u00edan pasar. Este dise\u00f1o descentralizado es exactamente c\u00f3mo la nube moderna almacena tus fotos en m\u00faltiples centros de datos. Fue la primera vez que las computadoras compartieron sus recursos a larga distancia.`
+        ],
+        questions:[
+          { q:"What is \u201cpacket switching\u201d and why is it safer than a single direct line?" },
+          { q:"How did ARPANET lead to the modern internet?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 es la \u201cconmutaci\u00f3n de paquetes\u201d y por qu\u00e9 es m\u00e1s segura que una \u00fanica l\u00ednea directa?" },
+          { q:"\u00bfC\u00f3mo llev\u00f3 ARPANET al internet moderno?" }
+        ]
+      },
+      { name:"Margaret Hamilton", role:"The Moon Coder", role_es:"La Programadora de la Luna", initials:"MH",
+        teaser:"Her code kept Apollo 11 focused on landing instead of crashing.",
+        teaser_es:"Su c\u00f3digo mantuvo al Apolo 11 enfocado en aterrizar en lugar de colapsar.",
+        story:[
+          `Margaret Hamilton led the Software Engineering Division at MIT, which developed the on-board flight software for NASA's Apollo space program. At the time, "software" wasn't even considered a real field of science. She coined the term "Software Engineering" to give her work the respect it deserved.`,
+          `Her code was incredibly robust. During the Apollo 11 moon landing, the computer became overloaded with data from a faulty radar. Because Margaret had designed the software to prioritize essential tasks, the computer stayed focused on the landing instead of crashing. Her work proved that software could be life-saving and that "error detection" was a vital part of coding.`
+        ],
+        story_es:[
+          `Margaret Hamilton lider\u00f3 la Divisi\u00f3n de Ingenier\u00eda de Software en el MIT, que desarroll\u00f3 el software de vuelo a bordo para el programa espacial Apolo de la NASA. En ese momento, el "software" ni siquiera se consideraba un campo real de la ciencia. Ella acu\u00f1\u00f3 el t\u00e9rmino "Ingenier\u00eda de Software" para dar a su trabajo el respeto que merec\u00eda.`,
+          `Su c\u00f3digo era incre\u00edblemente robusto. Durante el alunizaje del Apolo 11, la computadora se sobrecarg\u00f3 con datos de un radar defectuoso. Porque Margaret hab\u00eda dise\u00f1ado el software para priorizar tareas esenciales, la computadora se mantuvo enfocada en el aterrizaje en lugar de colapsar. Su trabajo demostr\u00f3 que el software pod\u00eda salvar vidas y que la "detecci\u00f3n de errores" era una parte vital de la programaci\u00f3n.`
+        ],
+        questions:[
+          { q:"Why did Margaret Hamilton call her work \u201cSoftware Engineering\u201d?" },
+          { q:"How did her code save the Apollo 11 mission?" }
+        ],
+        questions_es:[
+          { q:"\u00bfPor qu\u00e9 llam\u00f3 Margaret Hamilton a su trabajo \u201cIngenier\u00eda de Software\u201d?" },
+          { q:"\u00bfC\u00f3mo salv\u00f3 su c\u00f3digo a la misi\u00f3n del Apolo 11?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e4", num:4, label:"Era 4", title:"The Foundation of Connection", title_es:"La Base de la Conexi\u00f3n",
+    years:"1970s", years_es:"1970s",
+    bg:"#171310", bg2:"#1e1912", accent:"#C98A3B", accent2:"#5B8C5A",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 24c0-6 4-10 10-10M36 24c0 6-4 10-10 10"/><circle cx="12" cy="24" r="5"/><circle cx="36" cy="24" r="5"/></svg>`,
+    intro:`Step out of the time machine and into a lab at Stanford or MIT. The air is cooler here, but the hum of machines is just as loud. In the 1970s, computers are finally starting to talk to each other, but they don't all speak the same language. Imagine trying to call a friend, but your phone only works with people who have the exact same brand. That was the problem with early networking. The 1970s was the decade of the "Protocol." Inventors realized that for a global "Cloud" to exist, we needed a set of rules \u2014 a digital handshake \u2014 that every computer could follow. We also see the birth of "Virtualization," a sneaky trick where one big computer pretends to be several smaller ones. This is the secret sauce of the modern cloud! Without the 1970s, the internet would just be a bunch of isolated boxes that couldn't share a single file.`,
+    intro_es:`Sal de la m\u00e1quina del tiempo y entra en un laboratorio de Stanford o del MIT. El aire es m\u00e1s fresco aqu\u00ed, pero el zumbido de las m\u00e1quinas es igual de fuerte. En la d\u00e9cada de 1970, las computadoras finalmente comienzan a hablar entre s\u00ed, pero no todas hablan el mismo idioma. Imagina intentar llamar a un amigo, pero tu tel\u00e9fono solo funciona con personas que tienen exactamente la misma marca. Ese era el problema de las primeras redes. Los a\u00f1os 70 fueron la d\u00e9cada del "Protocolo". Los inventores se dieron cuenta de que para que existiera una "Nube" global, necesit\u00e1bamos un conjunto de reglas (un apret\u00f3n de manos digital) que todas las computadoras pudieran seguir. Tambi\u00e9n vemos el nacimiento de la "Virtualizaci\u00f3n", un truco ingenioso donde una computadora grande finge ser varias m\u00e1s peque\u00f1as. \u00a1Este es el ingrediente secreto de la nube moderna! Sin los a\u00f1os 70, el internet ser\u00eda solo un mont\u00f3n de cajas aisladas que no podr\u00edan compartir ni un solo archivo.`,
+    eraQuestion:"The era introduction calls Virtualization the \u201csecret sauce\u201d of the modern cloud. In your own words, why is one computer pretending to be several smaller ones useful?",
+    eraQuestion_es:"La introducci\u00f3n de la era llama a la Virtualizaci\u00f3n el \u201cingrediente secreto\u201d de la nube moderna. En tus propias palabras, \u00bfpor qu\u00e9 es \u00fatil que una computadora finja ser varias m\u00e1s peque\u00f1as?",
+    people:[
+      { name:"Vint Cerf & Bob Kahn", role:"Fathers of the Internet", role_es:"Los Padres de Internet", initials:"CK",
+        teaser:"Invented TCP/IP, the \u201clanguage\u201d every network still speaks.",
+        teaser_es:"Inventaron el TCP/IP, el \u201cidioma\u201d que toda red sigue hablando.",
+        story:[
+          `In the early 1970s, computers were like islands; they could talk to other computers in their own small network, but they couldn't speak to different networks. Vint Cerf, a brilliant engineer with a signature three-piece suit, wanted to build a bridge between these islands. Along with Bob Kahn, he invented TCP/IP in 1974. This is the "language" of the internet. Cerf imagined a world where data could travel across any network, regardless of what kind of computer was sending it. He designed a system where data is broken into small "packets," addressed like envelopes, and sent across the world.`,
+          `While Cerf focused on the software language, Bob Kahn was the visionary who saw the "big picture" of how networks should connect. Working for the US government at ARPA (Advanced Research Projects Agency), Kahn realized that the internet shouldn't be controlled by one single computer. Instead, it should be an "open architecture" where any network could join. Kahn's specific contribution was ensuring that data arrived reliably. If a packet of data got lost in the "Cloud," his system would realize it was missing and ask for it to be sent again. This "handshake" between computers is what makes the internet stable enough for us to stream video and play games today without the whole system crashing.`,
+          `Without Cerf's protocols, the "Cloud" would have no way to move information from a data center to your device. Together, Cerf and Kahn are often called the "Fathers of the Internet" because they built the foundation that allows every website and app to function today.`
+        ],
+        story_es:[
+          `A principios de la d\u00e9cada de 1970, las computadoras eran como islas; pod\u00edan hablar con otras computadoras en su propia red peque\u00f1a, pero no con redes diferentes. Vint Cerf quer\u00eda construir un puente entre estas islas. Junto con Bob Kahn, invent\u00f3 el TCP/IP en 1974, el "lenguaje" de Internet. Cerf imagin\u00f3 un mundo donde los datos pudieran viajar a trav\u00e9s de cualquier red, sin importar qu\u00e9 tipo de computadora los estuviera enviando. Dise\u00f1\u00f3 un sistema donde los datos se dividen en peque\u00f1os "paquetes", direccionados como sobres, y enviados por todo el mundo.`,
+          `Mientras Cerf se enfocaba en el lenguaje, Bob Kahn fue el visionario que vio c\u00f3mo deb\u00edan conectarse las redes. Trabajando para el gobierno de EE. UU. en ARPA (Agencia de Proyectos de Investigaci\u00f3n Avanzada), Kahn se dio cuenta de que el internet no deb\u00eda ser controlado por una sola computadora. En su lugar, deb\u00eda ser una "arquitectura abierta" donde cualquier red pudiera unirse. La contribuci\u00f3n espec\u00edfica de Kahn fue asegurar que los datos llegaran de forma confiable. Si un paquete de datos se perd\u00eda en la "Nube", su sistema se daba cuenta de que faltaba y ped\u00eda que se enviara nuevamente. Este "apret\u00f3n de manos" entre computadoras es lo que hace que el internet sea lo suficientemente estable hoy en d\u00eda para que podamos transmitir video y jugar juegos sin que todo el sistema colapse.`,
+          `Sin los protocolos de Cerf, la "Nube" no tendr\u00eda forma de mover informaci\u00f3n desde un centro de datos hasta tu dispositivo. Juntos, Cerf y Kahn son llamados a menudo los "Padres de Internet" porque construyeron la base que permite que cada sitio web y aplicaci\u00f3n funcione hoy.`
+        ],
+        questions:[
+          { q:"How did TCP/IP solve the problem of \u201cisolated\u201d networks?" },
+          { q:"Why was Bob Kahn's \u201chandshake\u201d system important for making the internet stable enough for streaming video and playing games?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo resolvi\u00f3 el TCP/IP el problema de las redes \u201caisladas\u201d?" },
+          { q:"\u00bfPor qu\u00e9 fue importante el sistema de \u201capret\u00f3n de manos\u201d de Bob Kahn para que el internet fuera lo suficientemente estable para transmitir video y jugar juegos?" }
+        ]
+      },
+      { name:"Adele Goldberg", role:"Mother of the Modern Screen", role_es:"La Madre de la Pantalla Moderna", initials:"AG",
+        teaser:"Helped invent the graphical interface behind every icon you click.",
+        teaser_es:"Ayud\u00f3 a inventar la interfaz gr\u00e1fica detr\u00e1s de cada \u00edcono que haces clic.",
+        story:[
+          `In the 1970s, using a computer meant typing long, difficult strings of text code. At Xerox PARC, Adele Goldberg helped change that forever. She was a lead developer of Smalltalk-80, a programming language that introduced the world to the Graphical User Interface (GUI). Instead of typing commands, Goldberg's work allowed users to interact with icons, windows, and menus.`,
+          `When Steve Jobs visited Xerox, he saw Goldberg's work and was so inspired that he used those ideas to create the Apple Macintosh. Her vision made computers "personal" and easy to use. Today, when you click an icon in a cloud app like Google Drive or Instagram, you are using the visual language that Adele Goldberg helped invent.`
+        ],
+        story_es:[
+          `En la d\u00e9cada de 1970, usar una computadora significaba escribir cadenas largas y dif\u00edciles de c\u00f3digo de texto. En Xerox PARC, Adele Goldberg ayud\u00f3 a cambiar eso para siempre. Fue una desarrolladora principal de Smalltalk-80, un lenguaje de programaci\u00f3n que introdujo al mundo en la Interfaz Gr\u00e1fica de Usuario (GUI). En lugar de escribir comandos, el trabajo de Goldberg permit\u00eda a los usuarios interactuar con iconos, ventanas y men\u00fas.`,
+          `Cuando Steve Jobs visit\u00f3 Xerox, vio el trabajo de Goldberg y se inspir\u00f3 tanto que us\u00f3 esas ideas para crear la Apple Macintosh. Su visi\u00f3n hizo que las computadoras fueran "personales" y f\u00e1ciles de usar. Hoy, cuando haces clic en un icono en una aplicaci\u00f3n en la nube como Google Drive o Instagram, est\u00e1s usando el lenguaje visual que Adele Goldberg ayud\u00f3 a inventar.`
+        ],
+        questions:[
+          { q:"What was the Graphical User Interface (GUI) and how did it change how people used computers?" },
+          { q:"How did Adele Goldberg's work influence modern cloud applications?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 era la Interfaz Gr\u00e1fica de Usuario (GUI) y c\u00f3mo cambi\u00f3 la forma en que la gente usaba las computadoras?" },
+          { q:"\u00bfC\u00f3mo influy\u00f3 el trabajo de Adele Goldberg en las aplicaciones modernas en la nube?" }
+        ]
+      },
+      { name:"Steve Jobs", role:"From Garage to Visionary", role_es:"Del Garaje al Visionario", initials:"SJ",
+        teaser:"Turned a Xerox PARC visit into the Macintosh and a computing revolution.",
+        teaser_es:"Convirti\u00f3 una visita a Xerox PARC en la Macintosh y una revoluci\u00f3n inform\u00e1tica.",
+        story:[
+          `In 1976, Steve Jobs and Steve Wozniak founded Apple Computer in Jobs' parents' garage in Los Altos, California. They built the Apple I, a hand-assembled computer circuit board, followed by the Apple II in 1977, which became one of the first highly successful mass-produced microcomputers. Jobs' vision was to make computers accessible to everyday people, not just engineers and hobbyists.`,
+          `In 1979, Jobs visited Xerox PARC (Palo Alto Research Center), where he saw a revolutionary graphical user interface (GUI) featuring icons, windows, and menus. This visit would change computing forever. Inspired by what he saw, Jobs led the development of the Apple Lisa (1983) and then the Macintosh (1984), which brought the GUI to mainstream consumers. The famous "1984" Super Bowl commercial introduced the Macintosh to the world, positioning it as a tool for individual creativity against corporate conformity.`,
+          `However, tensions within Apple led to Jobs leaving the company in 1985 after a power struggle with CEO John Sculley. Undeterred, Jobs founded NeXT Computer, which built advanced workstations that would later influence future Apple products.`
+        ],
+        story_es:[
+          `En 1976, Steve Jobs y Steve Wozniak fundaron Apple Computer en el garaje de los padres de Jobs en Los Altos, California. Construyeron la Apple I, una tarjeta de circuito de computadora ensamblada a mano, seguida por la Apple II en 1977, que se convirti\u00f3 en una de las primeras microcomputadoras producidas en masa con gran \u00e9xito. La visi\u00f3n de Jobs era hacer que las computadoras fueran accesibles para las personas cotidianas, no solo para ingenieros y entusiastas.`,
+          `En 1979, Jobs visit\u00f3 Xerox PARC (Centro de Investigaci\u00f3n de Palo Alto), donde vio una interfaz gr\u00e1fica de usuario (GUI) revolucionaria con iconos, ventanas y men\u00fas. Esta visita cambiar\u00eda la inform\u00e1tica para siempre. Inspirado por lo que vio, Jobs lider\u00f3 el desarrollo de la Apple Lisa (1983) y luego la Macintosh (1984), que llev\u00f3 la GUI a los consumidores principales. El famoso comercial del Super Bowl de "1984" present\u00f3 la Macintosh al mundo, posicion\u00e1ndola como una herramienta para la creatividad individual contra la conformidad corporativa.`,
+          `Sin embargo, las tensiones dentro de Apple llevaron a que Jobs dejara la empresa en 1985 despu\u00e9s de una lucha de poder con el CEO John Sculley. Sin desanimarse, Jobs fund\u00f3 NeXT Computer, que construy\u00f3 estaciones de trabajo avanzadas que m\u00e1s tarde influir\u00edan en los productos futuros de Apple.`
+        ],
+        questions:[
+          { q:"How did Steve Jobs' 1979 visit to Xerox PARC influence the development of Apple's products in the 1980s?" },
+          { q:"What were the key differences between the Apple II (1977) and the Macintosh (1984) in terms of how users interacted with the computers?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo influy\u00f3 la visita de Steve Jobs a Xerox PARC en 1979 en el desarrollo de los productos de Apple en los a\u00f1os 80?" },
+          { q:"\u00bfCu\u00e1les fueron las diferencias clave entre la Apple II (1977) y la Macintosh (1984) en cuanto a c\u00f3mo los usuarios interactuaban con las computadoras?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e5", num:5, label:"Era 5", title:"The Network Is the Computer", title_es:"La Red es la Computadora",
+    years:"1980s", years_es:"1980s",
+    bg:"#160B1D", bg2:"#1f1027", accent:"#E14FA0", accent2:"#00C2C2",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="8" width="28" height="8" rx="2"/><rect x="10" y="20" width="28" height="8" rx="2"/><rect x="10" y="32" width="28" height="8" rx="2"/><circle cx="16" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="24" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="36" r="1.2" fill="currentColor" stroke="none"/></svg>`,
+    intro:`Welcome to the 1980s! You might see big hair and neon lights, but in the tech world, we are seeing the rise of the "Server." In this decade, a company called Sun Microsystems coins a famous phrase: "The Network is the Computer." \u2014John Gage. People are starting to realize that a computer sitting by itself isn't nearly as powerful as a computer connected to a central hub. This is the "Client-Server" model. Your computer (the client) asks for something, and a powerful machine somewhere else (the server) provides it. This is exactly how you use the cloud today when you log into a game or check your email. We also see the invention of the "Spanning Tree Protocol," which acts like a traffic cop to make sure data doesn't get lost in loops. The 80s turned the internet from a science experiment into a reliable tool for businesses.`,
+    intro_es:`\u00a1Bienvenidos a los a\u00f1os 80! Puede que veas peinados grandes y luces de ne\u00f3n, pero en el mundo tecnol\u00f3gico, estamos viendo el surgimiento del "Servidor". En esta d\u00e9cada, una empresa llamada Sun Microsystems acu\u00f1a una frase famosa: "La red es la computadora". La gente empieza a darse cuenta de que una computadora por s\u00ed sola no es ni de lejos tan potente como una conectada a un centro de mando. Este es el modelo "Cliente-Servidor". Tu computadora (el cliente) pide algo, y una m\u00e1quina potente en otro lugar (el servidor) lo proporciona. As\u00ed es exactamente como usas la nube hoy cuando entras a un juego o revisas tu correo. Tambi\u00e9n vemos la invenci\u00f3n del "Protocolo de \u00c1rbol de Expansi\u00f3n", que act\u00faa como un polic\u00eda de tr\u00e1fico para asegurar que los datos no se pierdan en bucles. Los 80 convirtieron el internet de un experimento cient\u00edfico en una herramienta confiable para las empresas.`,
+    eraQuestion:"The era introduction describes the \u201cClient-Server\u201d model as your computer asking for something and a powerful machine somewhere else providing it. Can you think of an app you use today that works this way?",
+    eraQuestion_es:"La introducci\u00f3n de la era describe el modelo \u201cCliente-Servidor\u201d como tu computadora pidiendo algo y una m\u00e1quina potente en otro lugar proporcion\u00e1ndolo. \u00bfPuedes pensar en una aplicaci\u00f3n que uses hoy que funcione as\u00ed?",
+    people:[
+      { name:"Radia Perlman", role:"The Traffic Cop of the Internet", role_es:"La Polic\u00eda de Tr\u00e1nsito de Internet", initials:"RP",
+        teaser:"Wrote a poem to explain the protocol that keeps networks from crashing.",
+        teaser_es:"Escribi\u00f3 un poema para explicar el protocolo que evita que las redes colapsen.",
+        story:[
+          `As networks grew in the 1980s, they became messy. Data packets would often get stuck in "loops," traveling in circles forever and crashing the system. Radia Perlman solved this by inventing the Spanning Tree Protocol (STP) in 1985. Think of it like a traffic cop for the internet.`,
+          `Her code allowed networks to automatically find the most efficient path for data and "block" paths that would cause loops. She famously wrote a poem called "Algorhyme" to explain how it worked. Her invention made large-scale networks stable and reliable. Without Perlman's logic, the massive networks that power the modern cloud would constantly crash under the weight of their own data traffic.`
+        ],
+        story_es:[
+          `A medida que las redes crecieron en los a\u00f1os 80, se volvieron ca\u00f3ticas. Los paquetes de datos a menudo se quedaban atrapados en "bucles", viajando en c\u00edrculos para siempre y colapsando el sistema. Radia Perlman resolvi\u00f3 esto inventando el Protocolo de \u00c1rbol de Expansi\u00f3n (STP) en 1985. Pi\u00e9nsalo como un polic\u00eda de tr\u00e1fico para el internet.`,
+          `Su c\u00f3digo permit\u00eda que las redes encontraran autom\u00e1ticamente la ruta m\u00e1s eficiente para los datos y "bloquearan" las rutas que causar\u00edan bucles. Famosamente escribi\u00f3 un poema llamado "Algorhyme" para explicar c\u00f3mo funcionaba. Su invenci\u00f3n hizo que las redes a gran escala fueran estables y confiables. Sin la l\u00f3gica de Perlman, las redes masivas que alimentan la nube moderna colapsar\u00edan constantemente bajo el peso de su propio tr\u00e1fico de datos.`
+        ],
+        questions:[
+          { q:"What problem did Radia Perlman solve with her Spanning Tree Protocol?" },
+          { q:"Why was Perlman's invention important for the modern cloud?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 problema resolvi\u00f3 Radia Perlman con su Protocolo de \u00c1rbol de Expansi\u00f3n?" },
+          { q:"\u00bfPor qu\u00e9 fue importante la invenci\u00f3n de Perlman para la nube moderna?" }
+        ]
+      },
+      { name:"Andy Bechtolsheim", role:"Building the Cloud's Muscles", role_es:"El Constructor de los M\u00fasculos de la Nube", initials:"AB",
+        teaser:"Built the servers that gave the internet its power \u2014 and wrote Google's first check.",
+        teaser_es:"Construy\u00f3 los servidores que dieron poder al internet \u2014 y firm\u00f3 el primer cheque de Google.",
+        story:[
+          `If the internet is the road, the "Server" is the engine that powers the Cloud. Andy Bechtolsheim was a co-founder of Sun Microsystems in 1982. He designed powerful computers called "Workstations" and "Servers" that were built specifically to be networked together. Sun Microsystems adopted the famous motto "The Network is the Computer," coined by early Sun employee John Gage in 1984.`,
+          `This idea captured the core of Cloud Computing: a single computer isn't very powerful, but a thousand computers connected together could do anything. Bechtolsheim also became famous for being one of the very first investors in Google; along with professor David Cheriton, each wrote them a check for $100,000 in September 1998 before the company even existed! His hardware provided the "muscles" that allowed the modern cloud to grow.`
+        ],
+        story_es:[
+          `Si el internet es el camino, el "Servidor" es el motor que alimenta la Nube. Andy Bechtolsheim fue cofundador de Sun Microsystems en 1982. Dise\u00f1\u00f3 computadoras potentes llamadas "Estaciones de Trabajo" y "Servidores" que fueron construidas espec\u00edficamente para conectarse en red. Sun Microsystems adopt\u00f3 el famoso lema "La Red es la Computadora", acu\u00f1ado por el primer empleado de Sun, John Gage, en 1984.`,
+          `Esta idea captur\u00f3 el n\u00facleo de la Computaci\u00f3n en la Nube: una sola computadora no es muy potente, pero mil computadoras conectadas podr\u00edan hacer cualquier cosa. Bechtolsheim tambi\u00e9n se hizo famoso por ser uno de los primeros inversores de Google; junto con el profesor David Cheriton, cada uno les escribi\u00f3 un cheque de $100,000 en septiembre de 1998 \u00a1antes de que la compa\u00f1\u00eda existiera! Su hardware proporcion\u00f3 los "m\u00fasculos" que permitieron que la nube moderna creciera.`
+        ],
+        questions:[
+          { q:"What did John Gage mean by \u201cThe Network is the Computer\u201d?" },
+          { q:"How did Andy Bechtolsheim contribute to the growth of the modern cloud?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 quiso decir John Gage con \u201cLa Red es la Computadora\u201d?" },
+          { q:"\u00bfC\u00f3mo contribuy\u00f3 Andy Bechtolsheim al crecimiento de la nube moderna?" }
+        ]
+      },
+      { name:"John Postel", role:"The Editor of the Internet", role_es:"El Editor de Internet", initials:"JP",
+        teaser:"Personally managed the addresses that let every computer find each other.",
+        teaser_es:"Gestion\u00f3 personalmente las direcciones que permiten que cada computadora se encuentre.",
+        story:[
+          `Imagine if every house in the world had a different way of writing addresses. The mail would never arrive! In the 1980s, John Postel took on the massive job of organizing the internet's address system. He managed the DNS (Domain Name System). Before Postel, you had to remember long strings of numbers to find a computer.`,
+          `He helped create the system where we use ".com," ".org," and ".edu." Postel was known as the "Editor of the Internet" because he personally managed the list of all assigned numbers and names for decades. He was a quiet man with a long beard who worked from a small office, but he held the keys to the entire global network in his hands.`
+        ],
+        story_es:[
+          `Imagina si cada casa del mundo tuviera una forma diferente de escribir direcciones. \u00a1El correo nunca llegar\u00eda! En los a\u00f1os 80, John Postel asumi\u00f3 el trabajo masivo de organizar el sistema de direcciones de internet. \u00c9l gestion\u00f3 el DNS (Sistema de Nombres de Dominio). Antes de Postel, ten\u00edas que recordar cadenas largas de n\u00fameros para encontrar una computadora.`,
+          `\u00c9l ayud\u00f3 a crear el sistema donde usamos ".com", ".org" y ".edu". Postel era conocido como el "Editor de Internet" porque personalmente gestionaba la lista de todos los n\u00fameros y nombres asignados durante d\u00e9cadas. Era un hombre tranquilo con barba larga que trabajaba desde una peque\u00f1a oficina, pero ten\u00eda las llaves de toda la red global en sus manos.`
+        ],
+        questions:[
+          { q:"What problem did John Postel solve with the DNS (Domain Name System)?" },
+          { q:"Why was Postel called the \u201cEditor of the Internet\u201d?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 problema resolvi\u00f3 John Postel con el DNS (Sistema de Nombres de Dominio)?" },
+          { q:"\u00bfPor qu\u00e9 se le llamaba a Postel el \u201cEditor de Internet\u201d?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e6", num:6, label:"Era 6", title:"The World Wide Web", title_es:"La World Wide Web",
+    years:"1990s", years_es:"1990s",
+    bg:"#0E1026", bg2:"#141733", accent:"#7B5EFF", accent2:"#35C2E8",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="7" ry="16"/><path d="M8 24h32M10.5 15h27M10.5 33h27"/></svg>`,
+    intro:`Listen closely\u2026 do you hear that screeching, hissing sound? That's a dial-up modem connecting to the World Wide Web! In the 1990s, the internet goes from a text-based tool for scientists to a visual world for everyone. Tim Berners-Lee invents HTML, and suddenly, we have websites with pictures and links. This is the decade (mid-1990s) where the term "Cloud Computing" is first used in a professional setting. Companies like Salesforce start delivering software over the internet instead of on a CD-ROM. This is a massive shift! Instead of buying a program and installing it, you just "rent" it through your browser. The 90s proved that the internet wasn't just for sending emails \u2014 it was a platform where you could actually do work and run businesses.`,
+    intro_es:`Escucha con atenci\u00f3n\u2026 \u00bfoyes ese chirrido y siseo? \u00a1Es un m\u00f3dem de marcaci\u00f3n conect\u00e1ndose a la World Wide Web! En los a\u00f1os 90, el internet pasa de ser una herramienta de texto para cient\u00edficos a un mundo visual para todos. Tim Berners-Lee inventa el HTML y, de repente, tenemos sitios web con im\u00e1genes y enlaces. Esta es la d\u00e9cada (mediados de los a\u00f1os 90) en la que el t\u00e9rmino "Computaci\u00f3n en la Nube" se utiliza por primera vez en un entorno profesional. Empresas como Salesforce comienzan a ofrecer software a trav\u00e9s de internet en lugar de en un CD-ROM. \u00a1Este es un cambio masivo! En lugar de comprar un programa e instalarlo, simplemente lo "alquilas" a trav\u00e9s de tu navegador. Los 90 demostraron que el internet no era solo para enviar correos electr\u00f3nicos: era una plataforma donde realmente pod\u00edas trabajar y dirigir negocios.`,
+    eraQuestion:"The era introduction says renting software through a browser instead of installing it from a CD-ROM was \u201ca massive shift.\u201d Why do you think this change mattered so much?",
+    eraQuestion_es:"La introducci\u00f3n de la era dice que alquilar software a trav\u00e9s de un navegador en lugar de instalarlo desde un CD-ROM fue \u201cun cambio masivo\u201d. \u00bfPor qu\u00e9 crees que este cambio import\u00f3 tanto?",
+    people:[
+      { name:"Tim Berners-Lee", role:"The Weaver of the Web", role_es:"El Tejedor de la Web", initials:"TB",
+        teaser:"Invented the Web \u2014 and gave it away for free.",
+        teaser_es:"Invent\u00f3 la Web \u2014 y se la regal\u00f3 al mundo.",
+        story:[
+          `In 1989, Tim Berners-Lee was working at CERN, a physics lab in Switzerland. He noticed that scientists had a hard time sharing their research because it was stored on different computers. To fix this, he invented HTML, HTTP, and the first web browser in 1989 and the first server in 1990. He created the World Wide Web, which sits on top of the internet. While the internet is the hardware and wires, the Web is the collection of pages and links we see.`,
+          `Most importantly, he refused to patent his invention; he gave it to the world for free. This allowed the internet to explode in popularity. The Cloud as we know it \u2014 where we access software through a browser \u2014 started with Tim's vision of a connected, open world of information.`
+        ],
+        story_es:[
+          `En 1989, Tim Berners-Lee trabajaba en el CERN, un laboratorio de f\u00edsica en Suiza. Not\u00f3 que los cient\u00edficos ten\u00edan dificultades para compartir sus investigaciones porque estaban almacenadas en diferentes computadoras. Para solucionar esto, invent\u00f3 el HTML, el HTTP y el primer navegador web en 1989 y el primer servidor en 1990. Cre\u00f3 la World Wide Web, que funciona sobre internet. Mientras que internet es el hardware y los cables, la Web es la colecci\u00f3n de p\u00e1ginas y enlaces que vemos.`,
+          `Lo m\u00e1s importante es que se neg\u00f3 a patentar su invenci\u00f3n; la dio al mundo gratis. Esto permiti\u00f3 que el internet explotara en popularidad. La Nube como la conocemos, donde accedemos al software a trav\u00e9s de un navegador, comenz\u00f3 con la visi\u00f3n de Tim de un mundo conectado y abierto de informaci\u00f3n.`
+        ],
+        questions:[
+          { q:"What problem was Tim Berners-Lee trying to solve at CERN?" },
+          { q:"Why was Berners-Lee's decision not to patent his invention important?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 problema intentaba resolver Tim Berners-Lee en el CERN?" },
+          { q:"\u00bfPor qu\u00e9 fue importante la decisi\u00f3n de Berners-Lee de no patentar su invenci\u00f3n?" }
+        ]
+      },
+      { name:"Anita Borg", role:"The Community Builder", role_es:"La Constructora de Comunidad", initials:"AN",
+        teaser:"Fought to make sure the people building the cloud represented everyone.",
+        teaser_es:"Luch\u00f3 para que las personas que constru\u00edan la nube representaran a todos.",
+        story:[
+          `As the internet grew in the 1990s, Anita Borg realized that the people building the "Cloud" didn't represent everyone. She was a brilliant computer scientist who wanted to ensure that women were at the table when the future was being coded. She pushed for "Systers" (1987, the first email and virtual community network for women in tech) and celebrated through the Grace Hopper Celebration \u2014 1994 (first celebrated).`,
+          `She founded the Institute for Women and Technology \u2014 1997 (now AnitaB.org). She believed that technology should be used to solve the problems of all people, not just a few. Her work helped change the culture of Silicon Valley. Because of Anita, the cloud we use today was built by a more diverse group of thinkers.`
+        ],
+        story_es:[
+          `A medida que el internet crec\u00eda en los a\u00f1os 90, Anita Borg se dio cuenta de que las personas que constru\u00edan la "Nube" no representaban a todos. Era una brillante cient\u00edfica de computaci\u00f3n que quer\u00eda asegurar que las mujeres estuvieran en la mesa cuando se estaba codificando el futuro. Impuls\u00f3 "Systers" (1987, la primera red de correo y comunidad virtual para mujeres en tecnolog\u00eda) y se celebr\u00f3 a trav\u00e9s de la Grace Hopper Celebration \u2014 1994 (primera celebrada).`,
+          `Fund\u00f3 el Instituto para la Mujer y la Tecnolog\u00eda \u2014 1997 (ahora AnitaB.org). Cre\u00eda que la tecnolog\u00eda deb\u00eda usarse para resolver los problemas de todas las personas, no solo de unos pocos. Su trabajo ayud\u00f3 a cambiar la cultura de Silicon Valley. Gracias a Anita, la nube que usamos hoy fue construida por un grupo m\u00e1s diverso de pensadores.`
+        ],
+        questions:[
+          { q:"What was Anita Borg's main concern about the tech industry in the 1990s?" },
+          { q:"How did Anita Borg's work help change Silicon Valley's culture?" }
+        ],
+        questions_es:[
+          { q:"\u00bfCu\u00e1l era la principal preocupaci\u00f3n de Anita Borg sobre la industria tecnol\u00f3gica en los a\u00f1os 90?" },
+          { q:"\u00bfC\u00f3mo ayud\u00f3 el trabajo de Anita Borg a cambiar la cultura de Silicon Valley?" }
+        ]
+      },
+      { name:"Marc Andreessen", role:"Making the Web Visual", role_es:"El Que Hizo Visual la Web", initials:"MA",
+        teaser:"Co-created the browser that put pictures next to text for the first time.",
+        teaser_es:"Co-cre\u00f3 el navegador que puso im\u00e1genes junto al texto por primera vez.",
+        story:[
+          `Early web browsers were boring; they could only show text and were very hard to install. In 1993, a college student named Marc Andreessen with his friend Eric Bina changed that by co-creating Mosaic, the first popular web browser, released in 1993. Mosaic was revolutionary because it allowed images to be displayed right next to text for the first time. It made the web look like a magazine instead of a textbook.`,
+          `Later, he co-founded Netscape (1994), which became the most popular way to surf the web in the 90s. This transformed the web from text-based to visual. Andreessen and Bina's work turned the internet from a tool for scientists into a visual experience for everyone. This shift made it possible for companies to eventually build the visual cloud apps (like YouTube or Netflix) that we use today.`
+        ],
+        story_es:[
+          `Los primeros navegadores web eran aburridos; solo pod\u00edan mostrar texto y eran muy dif\u00edciles de instalar. En 1993, un estudiante universitario llamado Marc Andreessen con su amigo Eric Bina cambi\u00f3 eso al co-crear Mosaic, el primer navegador web popular, lanzado en 1993. Mosaic fue revolucionario porque permit\u00eda mostrar im\u00e1genes junto al texto por primera vez. Hizo que la web se viera como una revista en lugar de un libro de texto.`,
+          `M\u00e1s tarde, cofund\u00f3 Netscape (1994), que se convirti\u00f3 en la forma m\u00e1s popular de navegar por la web en los 90. Esto transform\u00f3 la web de basada en texto a visual. El trabajo de Andreessen y Bina convirti\u00f3 el internet de una herramienta para cient\u00edficos en una experiencia visual para todos. Este cambio hizo posible que las empresas eventualmente construyeran las aplicaciones visuales de la nube (como YouTube o Netflix) que usamos hoy.`
+        ],
+        questions:[
+          { q:"What made Mosaic revolutionary compared to earlier web browsers?" },
+          { q:"How did Andreessen and Bina's work contribute to modern cloud apps?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 hizo que Mosaic fuera revolucionario en comparaci\u00f3n con los navegadores web anteriores?" },
+          { q:"\u00bfC\u00f3mo contribuy\u00f3 el trabajo de Andreessen y Bina a las aplicaciones modernas en la nube?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e7", num:7, label:"Era 7", title:"The Giant Data Centers", title_es:"Los Centros de Datos Gigantes",
+    years:"2000s", years_es:"2000s",
+    bg:"#0B1420", bg2:"#0f1c2c", accent:"#FF9900", accent2:"#2E7DAF",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="14" width="32" height="26" rx="2"/><path d="M8 22h32M8 30h32M16 8v6M32 8v6"/></svg>`,
+    intro:`We've arrived in the new millennium. The 2000s are when the "Cloud" becomes a giant. Companies like Amazon and Google realize they have thousands of servers that aren't being used all the time. They decide to rent that extra space to other people. In 2006, Amazon launches AWS (Amazon Web Services), and the modern cloud is officially born. Now, a small startup company doesn't need to buy their own expensive servers; they can just rent them from Amazon for a few dollars. This is called "Utility Computing" \u2014 you pay for computing power just like you pay for electricity or water. At the same time, social media begins to explode, requiring massive amounts of storage for billions of photos and status updates. The cloud is no longer a luxury; it is the backbone of the entire economy.`,
+    intro_es:`Hemos llegado al nuevo milenio. Los a\u00f1os 2000 son cuando la "Nube" se convierte en un gigante. Empresas como Amazon y Google se dan cuenta de que tienen miles de servidores que no se usan todo el tiempo. Deciden alquilar ese espacio extra a otras personas. En 2006, Amazon lanza AWS (Amazon Web Services), y la nube moderna nace oficialmente. Ahora, una peque\u00f1a empresa nueva no necesita comprar sus propios servidores costosos; simplemente puede alquilarlos a Amazon por unos pocos d\u00f3lares. Esto se llama "Computaci\u00f3n por Utilidad": pagas por la potencia inform\u00e1tica igual que pagas por la electricidad o el agua. Al mismo tiempo, las redes sociales comienzan a explotar, requiriendo cantidades masivas de almacenamiento para miles de millones de fotos y actualizaciones de estado. La nube ya no es un lujo; es la columna vertebral de toda la econom\u00eda.`,
+    eraQuestion:"The era introduction compares \u201cUtility Computing\u201d to paying for electricity or water. Why is that a helpful comparison for understanding how companies use AWS?",
+    eraQuestion_es:"La introducci\u00f3n de la era compara la \u201cComputaci\u00f3n por Utilidad\u201d con pagar por electricidad o agua. \u00bfPor qu\u00e9 es esa una comparaci\u00f3n \u00fatil para entender c\u00f3mo las empresas usan AWS?",
+    people:[
+      { name:"Jeff Bezos", role:"The Cloud Merchant", role_es:"El Comerciante de la Nube", initials:"JB",
+        teaser:"Turned Amazon's spare computing power into a whole new industry.",
+        teaser_es:"Convirti\u00f3 la potencia inform\u00e1tica sobrante de Amazon en una industria completamente nueva.",
+        story:[
+          `In the early 2000s, Amazon was just a bookstore. But Jeff Bezos realized that to run a giant store, they had to build a massive computer system. He noticed that for most of the year, Amazon had way more computer power than they needed. He had a radical idea: why not rent that extra power to other companies?`,
+          `Andy Jassy was a key executive who helped map out the AWS vision in 2003 and led its development; this led to the 2006 launch of AWS (Amazon Web Services). This was the birth of the modern cloud. Suddenly, a small startup didn't need to buy their own servers; they could just "rent" them from Amazon. Bezos and Jassy turned computing into a "utility," like electricity. This allowed thousands of new apps to be born because they didn't have to spend millions on hardware.`
+        ],
+        story_es:[
+          `A principios de la d\u00e9cada de 2000, Amazon era solo una librer\u00eda. Pero Jeff Bezos se dio cuenta de que para operar una tienda gigante, ten\u00edan que construir un sistema inform\u00e1tico masivo. Not\u00f3 que durante la mayor parte del a\u00f1o, Amazon ten\u00eda mucha m\u00e1s potencia inform\u00e1tica de la que necesitaba. Tuvo una idea radical: \u00bfpor qu\u00e9 no alquilar esa potencia extra a otras empresas?`,
+          `Andy Jassy fue un ejecutivo clave que ayud\u00f3 a trazar la visi\u00f3n de AWS en 2003 y lider\u00f3 su desarrollo, lo que llev\u00f3 al lanzamiento de AWS (Amazon Web Services) en 2006. Este fue el nacimiento de la nube moderna. De repente, una startup peque\u00f1a no necesitaba comprar sus propios servidores; simplemente pod\u00edan "alquilarlos" de Amazon. Bezos y Jassy convirtieron la inform\u00e1tica en un "servicio p\u00fablico", como la electricidad. Esto permiti\u00f3 que nacieran miles de nuevas aplicaciones porque no ten\u00edan que gastar millones en hardware.`
+        ],
+        questions:[
+          { q:"How did Andy Jassy contribute to the creation of AWS before its 2006 launch?" },
+          { q:"What did Bezos and Jassy mean by turning computing into a \u201cutility\u201d?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo contribuy\u00f3 Andy Jassy a la creaci\u00f3n de AWS antes de su lanzamiento en 2006?" },
+          { q:"\u00bfQu\u00e9 quisieron decir Bezos y Jassy al convertir la inform\u00e1tica en un \u201cservicio p\u00fablico\u201d?" }
+        ]
+      },
+      { name:"Marissa Mayer", role:"Scaling the Search", role_es:"Escalando la B\u00fasqueda", initials:"MM",
+        teaser:"Kept Google fast, simple, and reliable for billions of searches at once.",
+        teaser_es:"Mantuvo a Google r\u00e1pido, simple y confiable para miles de millones de b\u00fasquedas a la vez.",
+        story:[
+          `As Google grew into a giant in the 2000s, they faced a problem: how do you organize all the world's information without the system crashing? Marissa Mayer was one of Google's first engineers (20th employee, 1st woman engineer) and she was obsessed with speed and simplicity. She helped design the clean, white Google search page we know today.`,
+          `More importantly, she worked on the "backend" systems that allowed Google to scale. When billions of people started searching at the same time, her team ensured the "Cloud" could handle the load. She proved that for a cloud service to be successful, it had to be fast, reliable, and so easy that a child could use it.`
+        ],
+        story_es:[
+          `A medida que Google crec\u00eda hasta convertirse en un gigante en la d\u00e9cada de 2000, enfrentaban un problema: \u00bfc\u00f3mo organizar toda la informaci\u00f3n del mundo sin que el sistema colapsara? Marissa Mayer fue una de las primeras ingenieras de Google (empleada n\u00famero 20, primera ingeniera mujer) y estaba obsesionada con la velocidad y la simplicidad. Ayud\u00f3 a dise\u00f1ar la p\u00e1gina de b\u00fasqueda limpia y blanca de Google que conocemos hoy.`,
+          `M\u00e1s importante a\u00fan, trabaj\u00f3 en los sistemas "backend" que permitieron a Google escalar. Cuando miles de millones de personas comenzaron a buscar al mismo tiempo, su equipo asegur\u00f3 que la "Nube" pudiera manejar la carga. Demostr\u00f3 que para que un servicio en la nube tenga \u00e9xito, debe ser r\u00e1pido, confiable y tan f\u00e1cil que un ni\u00f1o pueda usarlo.`
+        ],
+        questions:[
+          { q:"What was Marissa Mayer's role at Google and what was she obsessed with?" },
+          { q:"What did Mayer prove about successful cloud services?" }
+        ],
+        questions_es:[
+          { q:"\u00bfCu\u00e1l era el rol de Marissa Mayer en Google y con qu\u00e9 estaba obsesionada?" },
+          { q:"\u00bfQu\u00e9 demostr\u00f3 Mayer sobre los servicios de nube exitosos?" }
+        ]
+      },
+      { name:"Werner Vogels", role:"The Architect of Scalability", role_es:"El Arquitecto de la Escalabilidad", initials:"WV",
+        teaser:"Designed the cloud so no single broken server takes a website down.",
+        teaser_es:"Dise\u00f1\u00f3 la nube para que ning\u00fan servidor roto tumbara un sitio web.",
+        story:[
+          `Werner Vogels is the CTO of Amazon, and he is the man who actually built the "engine" of the modern cloud. He realized that in the old days, if a computer broke, the whole website went down. He designed a new system called "AWS's Distributed Computing." AWS's distributed systems approach focuses on decoupling, asynchronous communication, and fault tolerance.`,
+          `It operates on the core philosophy that data is spread across thousands of different servers. If one breaks, the others just pick up the slack. He also championed Elasticity \u2014 the idea that a website should automatically grow or shrink its server power based on how many people are using it. If you've ever watched a viral video without the site crashing, you have Werner Vogels' architecture to thank.`
+        ],
+        story_es:[
+          `Werner Vogels es el CTO de Amazon, y es el hombre que realmente construy\u00f3 el "motor" de la nube moderna. Se dio cuenta de que en los viejos tiempos, si una computadora fallaba, todo el sitio web se ca\u00eda. Dise\u00f1\u00f3 un nuevo sistema llamado "Computaci\u00f3n Distribuida de AWS". El enfoque de sistemas distribuidos de AWS se centra en el desacoplamiento, la comunicaci\u00f3n asincr\u00f3nica y la tolerancia a fallos.`,
+          `Opera bajo la filosof\u00eda central de que los datos se distribuyen en miles de servidores diferentes. Si uno falla, los otros simplemente asumen la carga. Tambi\u00e9n impuls\u00f3 la Elasticidad: la idea de que un sitio web deber\u00eda crecer o reducir autom\u00e1ticamente su potencia de servidor seg\u00fan cu\u00e1ntas personas lo est\u00e9n usando. Si alguna vez has visto un video viral sin que el sitio colapse, tienes que agradecerle a la arquitectura de Werner Vogels.`
+        ],
+        questions:[
+          { q:"What is the core philosophy behind AWS's distributed computing approach?" },
+          { q:"What is \u201cElasticity\u201d and why is it important?" }
+        ],
+        questions_es:[
+          { q:"\u00bfCu\u00e1l es la filosof\u00eda central detr\u00e1s del enfoque de computaci\u00f3n distribuida de AWS?" },
+          { q:"\u00bfQu\u00e9 es la \u201cElasticidad\u201d y por qu\u00e9 es importante?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e8", num:8, label:"Era 8", title:"The Mobile & App Revolution", title_es:"La Revoluci\u00f3n M\u00f3vil y de las Aplicaciones",
+    years:"2010s", years_es:"2010s",
+    bg:"#0B1B18", bg2:"#0f2420", accent:"#2FD1B5", accent2:"#FF6B6B",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="14" y="6" width="20" height="36" rx="4"/><path d="M20 38h8" stroke-linecap="round"/></svg>`,
+    intro:`Look around \u2014 everyone has a smartphone in their hand. In the 2010s, the cloud moves from our desks to our pockets. When you take a photo on your phone and it instantly appears on your tablet, that's the cloud at work. This decade is about "Synchronization." We stop thinking about where our files are stored because they are everywhere at once. We also see the rise of "Containers" (like Docker), which allow developers to package their code so it runs perfectly on any cloud server in the world. By the end of the 2010s, almost every app you use \u2014 TikTok, Instagram, Fortnite \u2014 is actually running on a cloud server thousands of miles away. The cloud has become invisible because it is now a part of everything we do.`,
+    intro_es:`Mira a tu alrededor: todos tienen un tel\u00e9fono inteligente en la mano. En la d\u00e9cada de 2010, la nube se traslada de nuestros escritorios a nuestros bolsillos. Cuando tomas una foto en tu tel\u00e9fono y aparece instant\u00e1neamente en tu tableta, esa es la nube trabajando. Esta d\u00e9cada trata sobre la "Sincronizaci\u00f3n". Dejamos de pensar en d\u00f3nde est\u00e1n guardados nuestros archivos porque est\u00e1n en todas partes a la vez. Tambi\u00e9n vemos el auge de los "Contenedores" (como Docker), que permiten a los desarrolladores empaquetar su c\u00f3digo para que funcione perfectamente en cualquier servidor de la nube en el mundo. Para finales de los 2010, casi todas las aplicaciones que usas (TikTok, Instagram, Fortnite) se ejecutan en realidad en un servidor de la nube a miles de kil\u00f3metros de distancia. La nube se ha vuelto invisible porque ahora es parte de todo lo que hacemos.`,
+    eraQuestion:"The era introduction says the cloud \u201chas become invisible because it is now a part of everything we do.\u201d What are some examples from your own daily life where you use the cloud without really thinking about it?",
+    eraQuestion_es:"La introducci\u00f3n de la era dice que la nube \u201cse ha vuelto invisible porque ahora es parte de todo lo que hacemos\u201d. \u00bfCu\u00e1les son algunos ejemplos de tu vida diaria en los que usas la nube sin pensar realmente en ello?",
+    people:[
+      { name:"Solomon Hykes", role:"The Container King", role_es:"El Rey de los Contenedores", initials:"SH",
+        teaser:"Made sure code that works on your laptop also works in the cloud.",
+        teaser_es:"Se asegur\u00f3 de que el c\u00f3digo que funciona en tu laptop tambi\u00e9n funcione en la nube.",
+        story:[
+          `In the 2010s, programmers had a big problem: code that worked on their laptop often crashed when they moved it to a giant cloud server. Solomon Hykes solved this by creating Docker in 2013 and the concept of Containers. Imagine a shipping container on a boat. It doesn't matter what's inside; the crane can move it because the outside is a standard size.`,
+          `Hykes did this for code. He created a way to "wrap" an app and all its requirements into a single container that runs perfectly on any computer in the world. This allowed apps like Spotify and Pinterest to update their features hundreds of times a day without ever going offline.`
+        ],
+        story_es:[
+          `En la d\u00e9cada de 2010, los programadores ten\u00edan un gran problema: el c\u00f3digo que funcionaba en su laptop a menudo fallaba cuando lo mov\u00edan a un servidor gigante en la nube. Solomon Hykes resolvi\u00f3 esto creando Docker en 2013 y el concepto de Contenedores. Imagina un contenedor de env\u00edo en un barco. No importa lo que haya adentro; la gr\u00faa puede moverlo porque el exterior tiene un tama\u00f1o est\u00e1ndar.`,
+          `Hykes hizo esto para el c\u00f3digo. Cre\u00f3 una forma de "envolver" una aplicaci\u00f3n y todos sus requisitos en un solo contenedor que funciona perfectamente en cualquier computadora del mundo. Esto permiti\u00f3 que aplicaciones como Spotify y Pinterest actualizaran sus caracter\u00edsticas cientos de veces al d\u00eda sin desconectarse nunca.`
+        ],
+        questions:[
+          { q:"What problem did programmers face in the 2010s with code in the cloud?" },
+          { q:"How does the shipping container analogy explain Docker Containers?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 problema enfrentaban los programadores en la d\u00e9cada de 2010 con el c\u00f3digo en la nube?" },
+          { q:"\u00bfC\u00f3mo explica la analog\u00eda del contenedor de env\u00edo a los Contenedores de Docker?" }
+        ]
+      },
+      { name:"Urs H\u00f6lzle", role:"The Green Cloud Builder", role_es:"El Constructor de la Nube Verde", initials:"UH",
+        teaser:"Made the cloud's massive power use cleaner and more efficient.",
+        teaser_es:"Hizo que el enorme consumo el\u00e9ctrico de la nube fuera m\u00e1s limpio y eficiente.",
+        story:[
+          `By the 2010s, the "Cloud" was using a massive amount of electricity \u2014 enough to affect the planet's climate. Urs H\u00f6lzle, one of Google's earliest employees, took on the challenge of making the cloud sustainable. Google announced carbon neutrality in 2007, and H\u00f6lzle led the RE<C initiative ("Renewable Energy less than coal").`,
+          `He designed data centers that were incredibly efficient, using AI to control the cooling systems and switching to 100% renewable energy like wind and solar. He proved that the "Cloud" doesn't have to be a "black box" that hurts the environment. Because of his work, the giant server farms that power your YouTube videos are now some of the cleanest buildings on Earth.`
+        ],
+        story_es:[
+          `Para la d\u00e9cada de 2010, la "Nube" estaba usando una cantidad masiva de electricidad, suficiente para afectar el clima del planeta. Urs H\u00f6lzle, uno de los primeros empleados de Google, asumi\u00f3 el desaf\u00edo de hacer que la nube fuera sostenible. Google anunci\u00f3 la neutralidad de carbono en 2007, y H\u00f6lzle lider\u00f3 la iniciativa RE<C ("Energ\u00eda Renovable m\u00e1s barata que el carb\u00f3n").`,
+          `Dise\u00f1\u00f3 centros de datos incre\u00edblemente eficientes, usando IA para controlar los sistemas de enfriamiento y cambiando al 100% de energ\u00eda renovable como la e\u00f3lica y la solar. Demostr\u00f3 que la "Nube" no tiene que ser una "caja negra" que da\u00f1e el medio ambiente. Gracias a su trabajo, las granjas de servidores que alimentan tus videos de YouTube son ahora algunos de los edificios m\u00e1s limpios de la Tierra.`
+        ],
+        questions:[
+          { q:"What challenge did Urs H\u00f6lzle take on regarding the cloud in the 2010s?" },
+          { q:"What initiatives did H\u00f6lzle lead to make the cloud sustainable?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 desaf\u00edo asumi\u00f3 Urs H\u00f6lzle respecto a la nube en la d\u00e9cada de 2010?" },
+          { q:"\u00bfQu\u00e9 iniciativas lider\u00f3 H\u00f6lzle para hacer sostenible la nube?" }
+        ]
+      },
+      { name:"Diane Greene", role:"The Queen of Virtualization", role_es:"La Reina de la Virtualizaci\u00f3n", initials:"DG",
+        teaser:"Made one server act like fifty \u2014 the trick that makes the cloud affordable.",
+        teaser_es:"Hizo que un servidor actuara como cincuenta \u2014 el truco que hace asequible a la nube.",
+        story:[
+          `Diane Greene co-founded a company called VMware in 1998, which created the technology that makes the modern cloud possible: Virtualization. She served until 2004. Before her, one server could only run one operating system. Greene's software allowed one physical server to act like 50 "virtual" servers. This meant companies could save massive amounts of money and energy.`,
+          `Later, she became the CEO of Google Cloud, where she pushed the industry to focus on security and "Enterprise" tools. She is a pioneer who showed that the most important part of the cloud isn't the hardware you can see, but the invisible software layers that manage it all.`
+        ],
+        story_es:[
+          `Diane Greene cofund\u00f3 una empresa llamada VMware en 1998, que cre\u00f3 la tecnolog\u00eda que hace posible la nube moderna: la Virtualizaci\u00f3n. Se desempe\u00f1\u00f3 como CEO hasta 2004. Antes de ella, un servidor solo pod\u00eda ejecutar un sistema operativo. El software de Greene permit\u00eda que un servidor f\u00edsico actuara como 50 servidores "virtuales". Esto significaba que las empresas pod\u00edan ahorrar cantidades masivas de dinero y energ\u00eda.`,
+          `M\u00e1s tarde, se convirti\u00f3 en la CEO de Google Cloud, donde impuls\u00f3 a la industria a enfocarse en la seguridad y las herramientas "empresariales". Es una pionera que demostr\u00f3 que la parte m\u00e1s importante de la nube no es el hardware que puedes ver, sino las capas de software invisibles que lo gestionan todo.`
+        ],
+        questions:[
+          { q:"What technology did VMware create that makes the modern cloud possible?" },
+          { q:"How did Diane Greene demonstrate that invisible software layers are the most important part of the cloud?" }
+        ],
+        questions_es:[
+          { q:"\u00bfQu\u00e9 tecnolog\u00eda cre\u00f3 VMware que hace posible la nube moderna?" },
+          { q:"\u00bfC\u00f3mo demostr\u00f3 Diane Greene que las capas de software invisibles son la parte m\u00e1s importante de la nube?" }
+        ]
+      }
+    ]
+  },
+  {
+    id:"e9", num:9, label:"Era 9", title:"The Intelligence Age", title_es:"La Era de la Inteligencia",
+    years:"2020s\u2013Present", years_es:"2020s\u2013Presente",
+    bg:"#120B22", bg2:"#191030", accent:"#8B5CF6", accent2:"#22D3EE",
+    icon:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M24 6a10 10 0 0 0-6 18v6h12v-6a10 10 0 0 0-6-18z"/><path d="M20 34h8M21 38h6"/></svg>`,
+    intro:`We have reached the present. Computers are no longer just tools we use; they are becoming partners that "think" with us. The Cloud is now a massive global brain made of millions of servers. We have moved from "Deterministic" coding (if this, then that) to "Probabilistic" coding (Machine Learning). In this era, we don't just tell a computer what to do; we give it massive amounts of data and let it find the patterns itself. This has led to AI that can write essays, diagnose diseases, and drive cars. As AI takes over more of our lives, we face the "Black Box" problem. Sometimes, even the programmers don't know exactly why an AI made a certain decision. If an AI is trained on data that contains human prejudice, the AI will be biased too. For example, facial recognition software often struggles with diverse skin tones because it wasn't trained on enough varied photos. This is called "Algorithmic Bias." The challenge of the 2020s is "Algorithmic Accountability" \u2014 ensuring that the code we create is fair, transparent, and safe for everyone. We must decide if we can trust a machine to make decisions about jobs, loans, or justice. The "Cloud" is no longer just a place to store files; it is the engine of artificial intelligence.`,
+    intro_es:`Hemos llegado al presente. Las computadoras ya no son solo herramientas que usamos; se est\u00e1n convirtiendo en socios que "piensan" con nosotros. La Nube es ahora un cerebro global masivo hecho de millones de servidores. Hemos pasado de la programaci\u00f3n "determinista" (si esto, entonces eso) a la programaci\u00f3n "probabil\u00edstica" (aprendizaje autom\u00e1tico). En esta era, no solo le decimos a una computadora qu\u00e9 hacer; le damos cantidades masivas de datos y le permitimos encontrar los patrones por s\u00ed misma. Esto ha llevado a una IA que puede escribir ensayos, diagnosticar enfermedades y conducir autos. A medida que la IA toma m\u00e1s control de nuestras vidas, enfrentamos el problema de la "Caja Negra". A veces, ni siquiera los programadores saben exactamente por qu\u00e9 una IA tom\u00f3 cierta decisi\u00f3n. Si una IA se entrena con datos que contienen prejuicios humanos, la IA tambi\u00e9n ser\u00e1 sesgada. Por ejemplo, el software de reconocimiento facial a menudo tiene dificultades con tonos de piel diversos porque no se entren\u00f3 con suficientes fotos variadas. Esto se llama "Sesgo Algor\u00edtmico". El desaf\u00edo de la d\u00e9cada de 2020 es la "Responsabilidad Algor\u00edtmica": asegurar que el c\u00f3digo que creamos sea justo, transparente y seguro para todos. Debemos decidir si podemos confiar en una m\u00e1quina para tomar decisiones sobre empleos, pr\u00e9stamos o justicia. La "Nube" ya no es solo un lugar para almacenar archivos; es el motor de la inteligencia artificial.`,
+    eraQuestion:"The era introduction describes \u201cAlgorithmic Bias\u201d and the \u201cBlack Box\u201d problem. Why is it important for people \u2014 not just computers \u2014 to keep checking whether AI decisions are fair?",
+    eraQuestion_es:"La introducci\u00f3n de la era describe el \u201cSesgo Algor\u00edtmico\u201d y el problema de la \u201cCaja Negra\u201d. \u00bfPor qu\u00e9 es importante que las personas \u2014 y no solo las computadoras \u2014 sigan revisando si las decisiones de la IA son justas?",
+    people:[
+      { name:"Sam Altman", role:"The AI Leader", role_es:"El L\u00edder de la IA", initials:"SA",
+        teaser:"Used massive cloud data centers to train ChatGPT.",
+        teaser_es:"Us\u00f3 enormes centros de datos en la nube para entrenar a ChatGPT.",
+        story:[
+          `Sam Altman is a name that became famous almost overnight in 2022 with the release of ChatGPT. Growing up in St. Louis, Missouri, Sam was a tech prodigy who learned to program at age eight. After leading a famous startup school called Y Combinator, he became the CEO of OpenAI. His mission was to ensure that Artificial Intelligence benefits all of humanity. Sam's biggest contribution is the development of Large Language Models (LLMs). These are AI systems trained on billions of pages of text from the internet.`,
+          `This is where the "Cloud" comes in. To train an AI like ChatGPT, you need massive amounts of computing power \u2014 more than any single computer could ever have. Sam partnered with Microsoft to use their giant cloud data centers (Azure). Thousands of high-powered servers worked together for months to help the AI learn the patterns of human language. Because of Sam's leadership, the cloud is no longer just a place to store your files; it is now a "thinking engine" that can write essays, solve math problems, and even write computer code.`
+        ],
+        story_es:[
+          `Sam Altman es un nombre que se hizo famoso casi de la noche a la ma\u00f1ana en 2022 con el lanzamiento de ChatGPT. Sam fue un prodigio tecnol\u00f3gico que aprendi\u00f3 a programar a los ocho a\u00f1os. Tras dirigir una famosa escuela de empresas llamada Y Combinator, se convirti\u00f3 en el director de OpenAI. Su misi\u00f3n era asegurar que la Inteligencia Artificial beneficie a toda la humanidad. La mayor contribuci\u00f3n de Sam es el desarrollo de los Modelos de Lenguaje Extensos (LLM). Se trata de sistemas de IA entrenados con miles de millones de p\u00e1ginas de texto de Internet.`,
+          `Aqu\u00ed es donde entra la "Nube". Para entrenar una IA como ChatGPT, se necesita una potencia inform\u00e1tica masiva, m\u00e1s de la que podr\u00eda tener cualquier computadora por s\u00ed sola. Sam se asoci\u00f3 con Microsoft para utilizar sus gigantescos centros de datos en la nube (Azure). Miles de servidores de alta potencia trabajaron juntos durante meses para ayudar a la IA a aprender los patrones del lenguaje humano. Gracias al liderazgo de Sam, la nube ya no es solo un lugar para guardar archivos; ahora es un "motor de pensamiento" que puede escribir ensayos, resolver problemas matem\u00e1ticos e incluso escribir c\u00f3digo.`
+        ],
+        questions:[
+          { q:"How did the cloud help Sam Altman train ChatGPT?" },
+          { q:"What is a \u201cLarge Language Model\u201d (LLM) in your own words?" }
+        ],
+        questions_es:[
+          { q:"\u00bfC\u00f3mo ayud\u00f3 la nube a Sam Altman a entrenar a ChatGPT?" },
+          { q:"\u00bfQu\u00e9 es un \u201cModelo de Lenguaje Extenso\u201d (LLM), en tus propias palabras?" }
+        ]
+      },
+      { name:"Demis Hassabis", role:"The Master Gamer", role_es:"El Maestro del Juego", initials:"DH",
+        teaser:"Used the cloud to teach an AI to master the game of Go \u2014 and now, biology.",
+        teaser_es:"Us\u00f3 la nube para ense\u00f1arle a una IA a dominar el juego de Go \u2014 y ahora, la biolog\u00eda.",
+        story:[
+          `Demis Hassabis was a child chess prodigy who reached "master" level at age 13. He spent his youth designing video games before becoming a neuroscientist to study how the human brain works. In 2010, he co-founded DeepMind, a company with a bold goal: to "solve intelligence." Demis believed that if he could teach a computer to play complex games, it could eventually learn to solve real-world problems like curing diseases or fighting climate change.`,
+          `In 2016, his team created AlphaGo, an AI that defeated the world champion in the ancient game of Go. This was a huge moment because Go has more possible moves than there are atoms in the universe! To achieve this, Demis used the power of the Google Cloud. The AI played millions of games against itself, learning from its mistakes at a speed no human could match. This process, called "Reinforcement Learning," requires thousands of cloud servers to process data simultaneously. Today, Demis is using the cloud to solve the "Protein Folding" problem, which helps scientists understand how diseases work.`
+        ],
+        story_es:[
+          `Demis Hassabis fue un prodigio del ajedrez que alcanz\u00f3 el nivel de "maestro" a los 13 a\u00f1os. Pas\u00f3 su juventud dise\u00f1ando videojuegos antes de convertirse en neurocient\u00edfico para estudiar c\u00f3mo funciona el cerebro humano. En 2010, cofund\u00f3 DeepMind, una empresa con un objetivo audaz: "resolver la inteligencia". Demis cre\u00eda que si pod\u00eda ense\u00f1ar a una computadora a jugar juegos complejos, esta podr\u00eda eventualmente aprender a resolver problemas del mundo real.`,
+          `En 2016, su equipo cre\u00f3 AlphaGo, una IA que derrot\u00f3 al campe\u00f3n mundial en el antiguo juego de Go. \u00a1Este fue un momento hist\u00f3rico porque el Go tiene m\u00e1s movimientos posibles que \u00e1tomos en el universo! Para lograrlo, Demis utiliz\u00f3 el poder de Google Cloud. La IA jug\u00f3 millones de partidas contra s\u00ed misma, aprendiendo de sus errores a una velocidad que ning\u00fan humano podr\u00eda igualar. Este proceso, llamado "Aprendizaje por Refuerzo", requiere miles de servidores en la nube para procesar datos simult\u00e1neamente. Hoy, Demis utiliza la nube para resolver el problema del "plegamiento de prote\u00ednas", lo que ayuda a los cient\u00edficos a entender c\u00f3mo funcionan las enfermedades.`
+        ],
+        questions:[
+          { q:"Why did Demis Hassabis use games to teach AI how to think?" },
+          { q:"How did the cloud allow AlphaGo to learn faster than a human?" }
+        ],
+        questions_es:[
+          { q:"\u00bfPor qu\u00e9 us\u00f3 Demis Hassabis juegos para ense\u00f1arle a pensar a la IA?" },
+          { q:"\u00bfC\u00f3mo permiti\u00f3 la nube que AlphaGo aprendiera m\u00e1s r\u00e1pido que un humano?" }
+        ]
+      },
+      { name:"Fei-Fei Li", role:"The Visionary of Data", role_es:"La Visionaria de los Datos", initials:"FL",
+        teaser:"Built a 14-million-image dataset that taught computers to \u201csee.\u201d",
+        teaser_es:"Construy\u00f3 una base de datos de 14 millones de im\u00e1genes que ense\u00f1\u00f3 a \u201cver\u201d a las computadoras.",
+        story:[
+          `For a long time, AI researchers focused on better algorithms. But Dr. Fei-Fei Li realized that AI needed better "fuel" \u2014 data. She created ImageNet, a massive database of over 14 million images, all labeled by hand. By showing these images to computers, she taught them how to "see" and recognize objects like cats, cars, and people.`,
+          `This was the breakthrough that made modern computer vision possible. Her work shifted the focus of AI from just the "brain" (the code) to the "experience" (the data). She is a leading voice in "Human-Centered AI," arguing that technology should be designed to help people, not replace them.`
+        ],
+        story_es:[
+          `Durante mucho tiempo, los investigadores de IA se centraron en mejores algoritmos. Pero la Dra. Fei-Fei Li se dio cuenta de que la IA necesitaba mejor "combustible": datos. Cre\u00f3 ImageNet, una base de datos masiva de m\u00e1s de 14 millones de im\u00e1genes, todas etiquetadas a mano. Al mostrar estas im\u00e1genes a las computadoras, les ense\u00f1\u00f3 c\u00f3mo "ver" y reconocer objetos como gatos, autos y personas.`,
+          `Este fue el avance que hizo posible la visi\u00f3n por computadora moderna. Su trabajo cambi\u00f3 el enfoque de la IA de solo el "cerebro" (el c\u00f3digo) a la "experiencia" (los datos). Es una voz l\u00edder en la "IA Centrada en el Humano", argumentando que la tecnolog\u00eda debe dise\u00f1arse para ayudar a las personas, no para reemplazarlas.`
+        ],
+        questions:[
+          { q:"Why was \u201cImageNet\u201d so important for the development of AI?" },
+          { q:"What does \u201cHuman-Centered AI\u201d mean in your own words?" }
+        ],
+        questions_es:[
+          { q:"\u00bfPor qu\u00e9 fue tan importante \u201cImageNet\u201d para el desarrollo de la IA?" },
+          { q:"\u00bfQu\u00e9 significa la \u201cIA Centrada en el Humano\u201d en tus propias palabras?" }
+        ]
+      }
+    ]
+  },
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let state = {
+  lang: "en",
+  screen: "landing",
+  eraIndex: 0,
+  personIndex: 0,
+  furthest: -1,
+  visitedPeople: new Set(),
+  finalVisited: false
+};
+
+const app = document.getElementById("app");
+const portalOverlay = document.getElementById("portalOverlay");
+
+function personKey(e,p){ return e+"-"+p; }
+
+function applyEraTheme(era){
+  const root = document.documentElement.style;
+  if(era){
+    root.setProperty("--bg", era.bg);
+    root.setProperty("--bg2", era.bg2);
+    root.setProperty("--accent", era.accent);
+    root.setProperty("--accent2", era.accent2);
+  } else {
+    root.setProperty("--bg", "#12100e");
+    root.setProperty("--bg2", "#1c1712");
+    root.setProperty("--accent", "#C9932F");
+    root.setProperty("--accent2", "#7a5a1e");
+  }
+}
+
+function portalPulse(cb){
+  portalOverlay.classList.remove("active");
+  void portalOverlay.offsetWidth;
+  portalOverlay.classList.add("active");
+  setTimeout(cb, 160);
+}
+
+function go(newState, skipPortal){
+  const doIt = () => {
+    state = Object.assign({}, state, newState);
+    render();
+    window.scrollTo({top:0, behavior:"smooth"});
+  };
+  if(skipPortal){ doIt(); } else { portalPulse(doIt); }
+}
+
+function setLang(l){
+  if(state.lang === l) return;
+  state.lang = l;
+  render();
+}
+window.setLang = setLang;
+
+function updateLangToggle(){
+  document.getElementById("btnEn").classList.toggle("active", state.lang==="en");
+  document.getElementById("btnEs").classList.toggle("active", state.lang==="es");
+}
+
+/* =========================================================
+   RENDER: ERA JUMP NAV (buttons to each era)
+   ========================================================= */
+function renderEraNav(){
+  let btns = "";
+  for(let i=0;i<ERAS.length;i++){
+    const era = ERAS[i];
+    const visited = i <= state.furthest;
+    const current = state.screen==="era" && state.eraIndex===i;
+    const cls = current ? "current" : (visited ? "visited" : "");
+    btns += `<button class="era-nav-btn ${cls}" ${visited?`onclick="jumpToEra(${i})"`:"disabled"} aria-label="${S('eraNavAria')} ${era.num}: ${X(era,'title')}"><span class="num">${era.num}</span>${X(era,'years')}</button>`;
+  }
+  const finalVisited = state.furthest >= ERAS.length-1;
+  const finalCurrent = state.screen==="final" || state.screen==="complete";
+  const finalCls = finalCurrent ? "current" : (state.finalVisited ? "visited" : "");
+  btns += `<button class="era-nav-btn ${finalCls}" ${finalVisited?`onclick="go({screen:'final'})"`:"disabled"} aria-label="${S('missionLabel')}"><span class="num">\u2605</span>${S('missionLabel')}</button>`;
+  return `<div class="era-nav">${btns}</div>`;
+}
+
+function jumpToEra(i){ go({screen:"era", eraIndex:i}); }
+window.jumpToEra = jumpToEra;
+window.go = go;
+
+/* =========================================================
+   RENDER: SCREENS
+   ========================================================= */
+function renderLanding(){
+  applyEraTheme(null);
+  app.innerHTML = `
+    <div class="screen hero">
+      <div class="portal-hero">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#C9932F" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.5"/>
+          <circle cx="50" cy="50" r="34" fill="none" stroke="#C9932F" stroke-width="1.5" stroke-dasharray="2 5" opacity="0.7"/>
+          <circle cx="50" cy="50" r="20" fill="none" stroke="#C9932F" stroke-width="2"/>
+          <circle cx="50" cy="16" r="2.4" fill="#C9932F"/>
+        </svg>
+      </div>
+      <div class="eyebrow">${S('heroEyebrow')}</div>
+      <h1>${S('heroTitlePre')}<em>${S('heroTitleEm')}</em></h1>
+      <p>${S('heroLead')}</p>
+      <button class="cta" onclick="go({screen:'era', eraIndex:0, furthest:0})">${S('ctaStart')}</button>
+      <div class="hint">${S('heroHint')}</div>
+    </div>
+    <footer class="credits">${S('footerHome')}</footer>
+  `;
+  updateLangToggle();
+}
+
+function renderEra(){
+  const era = ERAS[state.eraIndex];
+  applyEraTheme(era);
+  const isFirst = state.eraIndex === 0;
+  const isLast = state.eraIndex === ERAS.length - 1;
+  const visitedCount = era.people.filter((_,pi)=>state.visitedPeople.has(personKey(state.eraIndex,pi))).length;
+
+  const cards = era.people.map((p,pi)=>{
+    const done = state.visitedPeople.has(personKey(state.eraIndex,pi));
+    return `
+      <button class="person-card clickable" onclick="openPerson(${pi})">
+        ${done?'<div class="badge-done">\u2713</div>':''}
+        <div class="avatar">${p.initials}</div>
+        <p class="person-name">${p.name}</p>
+        <div class="person-role">${X(p,'role')}</div>
+        <div class="person-teaser">${X(p,'teaser')}</div>
+        <span class="meet-btn">${S('meetThem')}</span>
+      </button>`;
+  }).join("");
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <div class="mark"></div>
+        <div><div class="name">${S('brand')}</div><div class="sub">${S('eraOf', era.num)}</div></div>
+      </div>
+    </div>
+    ${renderEraNav()}
+    <div class="screen">
+      <div class="era-header">
+        <div class="era-eyebrow"><span class="era-icon">${era.icon}</span> ${era.label} \u00b7 ${S('exploredCount', visitedCount)}</div>
+        <h2 class="era-title">${X(era,'title')}</h2>
+        <div class="era-years">${X(era,'years')}</div>
+      </div>
+      <div class="transmission" data-label="${S('transmission')}">${X(era,'intro')}</div>
+      <div class="era-question-block">
+        <div class="q">${S('eraQuestionLabel')}: ${X(era,'eraQuestion')}</div>
+        <div class="paper-note">${S('paperNote')}</div>
+      </div>
+      <div class="people-grid">${cards}</div>
+      <div class="nav-row">
+        <button class="nav-btn" ${isFirst?'disabled':''} onclick="prevEra()">${S('backBtn')}</button>
+        <div class="progress-note">${visitedCount<3?S('exploreAllNote'):S('allExploredNote')}</div>
+        <button class="nav-btn primary" onclick="nextEra()">${isLast?S('toFinalBtn'):S('nextEraBtn')}</button>
+      </div>
+    </div>
+    <footer class="credits">${S('brand')} \u2014 ${X(era,'years')}</footer>
+  `;
+  updateLangToggle();
+}
+
+function prevEra(){
+  if(state.eraIndex===0) return;
+  go({screen:"era", eraIndex:state.eraIndex-1});
+}
+window.prevEra = prevEra;
+
+function nextEra(){
+  if(state.eraIndex === ERAS.length-1){
+    go({screen:"final", furthest: Math.max(state.furthest, ERAS.length-1)});
+    return;
+  }
+  const ni = state.eraIndex+1;
+  go({screen:"era", eraIndex:ni, furthest: Math.max(state.furthest, ni)});
+}
+window.nextEra = nextEra;
+
+function openPerson(pi){
+  go({screen:"person", personIndex:pi, visitedPeople: new Set(state.visitedPeople).add(personKey(state.eraIndex,pi))});
+}
+window.openPerson = openPerson;
+
+function renderPerson(){
+  const era = ERAS[state.eraIndex];
+  const p = era.people[state.personIndex];
+  applyEraTheme(era);
+
+  const storyArr = X(p,'story');
+  const storyHtml = storyArr.map(par=>`<p>${par}</p>`).join("");
+  const qArr = X(p,'questions');
+  const qBlocks = qArr.map((q,qi)=>`
+    <div class="question-block">
+      <div class="q">${qi+1}. ${q.q}</div>
+    </div>
+  `).join("");
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <div class="mark"></div>
+        <div><div class="name">${S('brand')}</div><div class="sub">${era.label} \u00b7 ${X(era,'years')}</div></div>
+      </div>
+    </div>
+    ${renderEraNav()}
+    <div class="screen">
+      <button class="back-link" onclick="go({screen:'era'})">${S('backToEra', X(era,'title'))}</button>
+      <div class="detail-head">
+        <div class="avatar">${p.initials}</div>
+        <div>
+          <h2>${p.name}</h2>
+          <div class="person-role">${X(p,'role')}</div>
+        </div>
+      </div>
+      <div class="story">${storyHtml}</div>
+      <div class="reflect-title">${S('reflectTitle')}</div>
+      ${qBlocks}
+      <div class="paper-note" style="margin-bottom:20px;">${S('paperNote')}</div>
+      <button class="complete-btn" onclick="go({screen:'era'})">${S('doneBtn', X(era,'title'))}</button>
+    </div>
+    <footer class="credits">${p.name} \u00b7 ${X(era,'title')}</footer>
+  `;
+  updateLangToggle();
+}
+
+function renderFinal(){
+  applyEraTheme(ERAS[ERAS.length-1]);
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <div class="mark"></div>
+        <div><div class="name">${S('brand')}</div><div class="sub">${S('finalBadge')}</div></div>
+      </div>
+    </div>
+    ${renderEraNav()}
+    <div class="screen">
+      <div class="final-badge">${S('finalBadge')}</div>
+      <h2 class="final-title">${S('finalTitle')}</h2>
+      <p class="final-copy">${S('finalCopy')}</p>
+
+      <div class="question-block">
+        <div class="q">${S('finalQ1')}</div>
+      </div>
+      <div class="question-block">
+        <div class="q">${S('finalQ2')}</div>
+      </div>
+      <div class="paper-note" style="margin-bottom:20px;">${S('paperNote')}</div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="go({screen:'era', eraIndex:${ERAS.length-1}})">${S('revisitBtn')}</button>
+        <div class="progress-note"></div>
+        <button class="nav-btn primary" onclick="go({screen:'complete', finalVisited:true})">${S('completeBtn')}</button>
+      </div>
+    </div>
+    <footer class="credits">${S('finalFooter')}</footer>
+  `;
+  updateLangToggle();
+}
+
+function renderComplete(){
+  applyEraTheme(null);
+  const chips = ERAS.map(e=>`<div class="stop-chip">${X(e,'years')}</div>`).join("");
+  app.innerHTML = `
+    <div class="screen complete-screen">
+      <div class="portal-hero">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#C9932F" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.5"/>
+          <circle cx="50" cy="50" r="20" fill="none" stroke="#C9932F" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="eyebrow" style="text-align:center">${S('missionCompleteEyebrow')}</div>
+      <h1>${S('completeTitlePre')}<br/>${S('completeTitleEm')}</h1>
+      <p style="color:var(--ink-dim); max-width:520px; margin:0 auto 10px; line-height:1.6;">${S('completeCopy')}</p>
+      <div class="stops">${chips}</div>
+      <button class="cta" onclick="go({screen:'landing'})">${S('restartBtn')}</button>
+    </div>
+  `;
+  updateLangToggle();
+}
+
+/* =========================================================
+   ROUTER
+   ========================================================= */
+function render(){
+  if(state.screen==="landing") renderLanding();
+  else if(state.screen==="era") renderEra();
+  else if(state.screen==="person") renderPerson();
+  else if(state.screen==="final") renderFinal();
+  else if(state.screen==="complete") renderComplete();
+}
+
+render();
+</script>
+</body>
+</html>
